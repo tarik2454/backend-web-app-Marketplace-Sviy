@@ -11,26 +11,27 @@ import config from './config/config';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './modules/auth/guards/auth.guard';
 import { ChatModule } from './modules/chat/chat.module';
+import { MarketingModule } from './modules/marketing/marketing.module';
+import { validateEnvironment } from './config/validate';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       load: [config],
+      validate: validateEnvironment,
       envFilePath: '.env',
+      ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
 
     LoggerModule.forRoot({
       pinoHttp: {
         level: 'info',
-        transport: {
-          target: 'pino-pretty',
-          options: {
-            colorize: true,
-            translateTime: 'HH:MM:ss',
-            ignore: 'pid,hostname',
-          },
-        },
+        redact: [
+          'req.headers.authorization',
+          'req.headers.cookie',
+          'res.headers["set-cookie"]',
+        ],
       },
     }),
 
@@ -39,7 +40,7 @@ import { ChatModule } from './modules/chat/chat.module';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const uri = config.get<string>('DB_HOST');
-        return { uri };
+        return { uri, serverSelectionTimeoutMS: 10000 };
       },
     }),
 
@@ -48,7 +49,8 @@ import { ChatModule } from './modules/chat/chat.module';
     UsersModule,
     ProductsModule,
     OrdersModule,
-    ChatModule,
+    MarketingModule,
+    ...(process.env.ENABLE_DEMO_CHAT === 'true' ? [ChatModule] : []),
   ],
 
   providers: [

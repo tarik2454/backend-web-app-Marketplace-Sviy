@@ -1,6 +1,12 @@
-import { IsString } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 
 export class RefreshTokenDto {
+  @IsOptional()
   @IsString()
-  refreshToken: string;
+  refresh?: string;
+
+  // Preserve the original /api/auth/refresh payload during migration.
+  @IsOptional()
+  @IsString()
+  refreshToken?: string;
 }

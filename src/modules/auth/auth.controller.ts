@@ -1,14 +1,14 @@
+import { requireRequestUserId } from './request-user-id';
 import {
-  Controller,
-  Post,
-  Get,
   Body,
+  Controller,
+  Get,
+  Post,
   Request as NestRequest,
-  UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { AuthService } from './auth.service';
 import { CreateUserDto } from '../users/dto/create-user.dto';
+import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { Public } from './public.decorator';
@@ -19,34 +19,29 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  async register(@Body() registerData: CreateUserDto) {
+  register(@Body() registerData: CreateUserDto) {
     return this.authService.register(registerData);
   }
+
   @Public()
   @Post('login')
-  async login(@Body() loginData: LoginDto) {
+  login(@Body() loginData: LoginDto) {
     return this.authService.login(loginData);
   }
 
   @Public()
   @Post('refresh')
-  async refreshToken(@Body() dto: RefreshTokenDto) {
-    return this.authService.refreshToken(dto.refreshToken);
+  refreshToken(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshToken(dto.refresh ?? dto.refreshToken ?? '');
   }
 
   @Get('me')
-  async getCurrentUser(@NestRequest() req: Request) {
-    if (!req.userId) {
-      throw new UnauthorizedException('User ID not found in request');
-    }
-    return this.authService.getCurrentUser(req.userId);
+  getCurrentUser(@NestRequest() request: Request) {
+    return this.authService.getCurrentUser(requireRequestUserId(request));
   }
 
   @Post('logout')
-  async logout(@NestRequest() req: Request) {
-    if (!req.userId) {
-      throw new UnauthorizedException('User ID not found in request');
-    }
-    return this.authService.logout(req.userId);
+  logout(@NestRequest() request: Request) {
+    return this.authService.logout(requireRequestUserId(request));
   }
 }

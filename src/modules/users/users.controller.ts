@@ -1,15 +1,18 @@
+import { requireRequestUserId } from '../auth/request-user-id';
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Request as NestRequest,
 } from '@nestjs/common';
-import { UsersService } from './users.service';
+import type { Request } from 'express';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UsersService } from './users.service';
 
 @Controller('users')
 export class UsersController {
@@ -20,34 +23,39 @@ export class UsersController {
     const user = await this.usersService.create(createUserData);
     return {
       name: user.name,
+      full_name: user.full_name,
       email: user.email,
+      phone: user.phone,
       role: user.role,
     };
   }
 
   @Get()
-  async findAll() {
-    const users = await this.usersService.findAll();
-    return users;
+  async findAll(@NestRequest() request: Request) {
+    await this.usersService.assertAdmin(requireRequestUserId(request));
+    return this.usersService.findAll();
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string) {
-    const user = await this.usersService.findOne(id);
-    return user;
+  async findOne(@Param('id') id: string, @NestRequest() request: Request) {
+    await this.usersService.assertCanManage(requireRequestUserId(request), id);
+    return this.usersService.findOne(id);
   }
 
   @Patch(':id')
-  async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    const user = await this.usersService.update(id, updateUserDto);
-    const { _id, name, email, role } = user;
-    return { _id, name, email, role };
+  async update(
+    @Param('id') id: string,
+    @Body() updateUserDto: UpdateUserDto,
+    @NestRequest() request: Request,
+  ) {
+    await this.usersService.assertCanManage(requireRequestUserId(request), id);
+    return this.usersService.update(id, updateUserDto);
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string) {
+  async remove(@Param('id') id: string, @NestRequest() request: Request) {
+    await this.usersService.assertAdmin(requireRequestUserId(request));
     await this.usersService.remove(id);
-
     return { message: `User with id ${id} successfully deleted` };
   }
 }

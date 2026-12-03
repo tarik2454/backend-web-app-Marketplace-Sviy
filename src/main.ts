@@ -1,24 +1,19 @@
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Logger } from 'nestjs-pino';
+import { AppModule } from './app.module';
+import { configureApp } from './configure-app';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
-    bufferLogs: true,
-  });
-
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
-
-  app.setGlobalPrefix('api');
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    }),
+  app.enableShutdownHooks();
+  configureApp(app);
+  const config = app.get(ConfigService);
+  await app.listen(
+    config.getOrThrow<number>('PORT'),
+    config.get<string>('HOST') || '127.0.0.1',
   );
-
-  await app.listen(3001);
 }
-bootstrap();
+
+void bootstrap();
