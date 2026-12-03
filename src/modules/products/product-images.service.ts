@@ -15,6 +15,7 @@ import {
   MAX_PRODUCT_IMAGE_SIZE_BYTES,
 } from './constants/catalog.constants';
 import { CatalogIdsService } from './catalog-ids.service';
+import { SALTSE_IMAGES } from './constants/demo-images';
 import { Product, ProductImage } from './schemas/product.schema';
 
 export interface UploadedProductImage {
@@ -162,6 +163,12 @@ export class ProductImagesService {
   }
 
   getStoredMediaFile(fileName: string): StoredMediaFile {
+    if (SALTSE_IMAGES.includes(fileName)) {
+      return {
+        path: resolve(process.cwd(), 'public', 'media', fileName),
+        contentType: 'image/jpeg',
+      };
+    }
     if (
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png)$/.test(
         fileName,
