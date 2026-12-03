@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { hash } from 'bcrypt';
 import { createConnection, Types } from 'mongoose';
 import { CatalogIdsService } from './modules/products/catalog-ids.service';
-import { SALTSE_IMAGES } from './modules/products/constants/demo-images';
+import { DEMO_GALLERIES } from './modules/products/constants/demo-images';
 import {
   CatalogCounter,
   CatalogCounterSchema,
@@ -29,7 +29,7 @@ const listings = [
     category: 2002,
     price: 150,
     unit: 'kg',
-    photos: [],
+    photos: DEMO_GALLERIES.varenyky,
   },
   {
     _id: 'c0bf378ad134cfb7d7309f03',
@@ -39,7 +39,7 @@ const listings = [
     category: 1102,
     price: 200,
     unit: 'pcs',
-    photos: [],
+    photos: DEMO_GALLERIES.jam,
   },
   {
     _id: 'c0bf378ad134cfb7d7309f04',
@@ -48,7 +48,7 @@ const listings = [
     category: 502,
     price: 200,
     unit: 'pcs',
-    photos: SALTSE_IMAGES,
+    photos: DEMO_GALLERIES.saltse,
   },
 ] as const;
 
@@ -91,7 +91,12 @@ async function seedCatalog() {
 
     for (const { _id, photos, ...listing } of listings) {
       const fixture = { _id: new Types.ObjectId(_id), ownerUserId: sellerId };
-      if (await products.exists(fixture)) continue;
+      const existing = await products
+        .findOne(fixture)
+        .select('status images')
+        .lean();
+      if (existing && (existing.status !== 'active' || existing.images?.length))
+        continue;
       const images: ProductImage[] = [];
       for (const storageName of photos) {
         images.push({
@@ -100,6 +105,13 @@ async function seedCatalog() {
           storageName,
           contentType: 'image/jpeg',
         });
+      }
+      if (existing) {
+        await products.updateOne(
+          { ...fixture, status: 'active', 'images.0': { $exists: false } },
+          { $set: { images } },
+        );
+        continue;
       }
       const product = new products({
         ...fixture,
