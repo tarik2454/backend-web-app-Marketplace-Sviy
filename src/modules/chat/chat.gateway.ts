@@ -17,7 +17,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     console.log('New user connected...', client.id);
 
     client.broadcast.emit('user-joined', {
-      message: 'New user joined the chat: ${client.id}',
+      message: `New user joined the chat: ${client.id}`,
     });
   }
 

@@ -1,34 +1,70 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { OrdersService } from './orders.service';
+import { requireRequestUserId } from '../auth/request-user-id';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { OptionalAuthGuard } from '../auth/guards/auth.guard';
+import { Public } from '../auth/public.decorator';
 import { CreateOrderDto } from './dto/create-order.dto';
-import { UpdateOrderDto } from './dto/update-order.dto';
+import { ListOrdersDto } from './dto/list-orders.dto';
+import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+import { OrdersService } from './orders.service';
 
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post()
-  create(@Body() createOrderDto: CreateOrderDto) {
-    return this.ordersService.create(createOrderDto);
+  @Public()
+  @UseGuards(OptionalAuthGuard)
+  create(
+    @Body() dto: CreateOrderDto,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Req() request: Request,
+  ) {
+    return this.ordersService.create(dto, idempotencyKey, request.userId);
   }
 
-  @Get()
-  findAll() {
-    return this.ordersService.findAll();
+  @Get('mine')
+  findPurchases(@Req() request: Request, @Query() query: ListOrdersDto) {
+    return this.ordersService.findPurchases(
+      requireRequestUserId(request),
+      query,
+    );
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.ordersService.findOne(+id);
+  @Get('selling')
+  findSales(@Req() request: Request, @Query() query: ListOrdersDto) {
+    return this.ordersService.findSales(requireRequestUserId(request), query);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateOrderDto: UpdateOrderDto) {
-    return this.ordersService.update(+id, updateOrderDto);
+  @Post(':id/cancel')
+  cancelPurchase(@Req() request: Request, @Param('id') orderId: string) {
+    return this.ordersService.cancelPurchase(
+      requireRequestUserId(request),
+      orderId,
+    );
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.ordersService.remove(+id);
+  @Patch(':id/status')
+  updateSaleStatus(
+    @Req() request: Request,
+    @Param('id') recordId: string,
+    @Body() dto: UpdateOrderStatusDto,
+  ) {
+    return this.ordersService.updateSaleStatus(
+      requireRequestUserId(request),
+      recordId,
+      dto.status,
+    );
   }
 }

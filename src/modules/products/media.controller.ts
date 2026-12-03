@@ -1,0 +1,21 @@
+import { Controller, Get, Param, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { Public } from '../auth/public.decorator';
+import { ProductImagesService } from './product-images.service';
+
+@Public()
+@Controller('media')
+export class ProductMediaController {
+  constructor(private readonly productImagesService: ProductImagesService) {}
+
+  @Get(':fileName')
+  serve(@Param('fileName') fileName: string, @Res() response: Response): void {
+    const file = this.productImagesService.getStoredMediaFile(fileName);
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    response.type(file.contentType);
+    response.sendFile(file.path, { dotfiles: 'deny' }, (error) => {
+      if (error && !response.headersSent) response.status(404).end();
+    });
+  }
+}

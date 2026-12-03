@@ -1,59 +1,95 @@
 import {
-  Injectable,
   CanActivate,
   ExecutionContext,
+  Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { PinoLogger } from 'nestjs-pino';
 import { Request } from 'express';
-import { Reflector } from '@nestjs/core';
+import { UsersService } from '../../users/users.service';
 import { IS_PUBLIC_KEY } from '../public.decorator';
+import { Reflector } from '@nestjs/core';
 
 interface JwtPayload {
-  userId: string;
-  iat?: number;
-  exp?: number;
+  userId?: unknown;
+  tokenVersion?: unknown;
+}
+
+const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
+
+async function authenticate(
+  request: Request,
+  jwtService: JwtService,
+  usersService: UsersService,
+  optional: boolean,
+): Promise<boolean> {
+  const authorization = request.headers.authorization;
+  if (!authorization) {
+    if (optional) return true;
+    throw new UnauthorizedException('Token not provided');
+  }
+
+  const match = /^Bearer\s+([^\s]+)$/i.exec(authorization.trim());
+  if (!match) throw new UnauthorizedException('Invalid token');
+
+  let payload: JwtPayload;
+  try {
+    payload = await jwtService.verifyAsync<JwtPayload>(match[1]);
+  } catch {
+    throw new UnauthorizedException('Invalid token');
+  }
+
+  const userId = payload.userId;
+  const tokenVersion = payload.tokenVersion ?? 0;
+  if (
+    typeof userId !== 'string' ||
+    !OBJECT_ID_PATTERN.test(userId) ||
+    typeof tokenVersion !== 'number' ||
+    !Number.isInteger(tokenVersion) ||
+    tokenVersion < 0
+  ) {
+    throw new UnauthorizedException('Invalid token');
+  }
+
+  // Keep database errors distinct from invalid credentials: an unavailable
+  // user store must not silently turn into a successful or anonymous request.
+  if (!(await usersService.acceptsAccessToken(userId, tokenVersion))) {
+    throw new UnauthorizedException('Invalid token');
+  }
+
+  request.userId = userId;
+  return true;
 }
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
-    private readonly logger: PinoLogger,
     private readonly reflector: Reflector,
+    private readonly usersService: UsersService,
   ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-
-    if (isPublic) {
-      return true;
-    }
+    if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest<Request>();
-    const token = this.extractTokenFromHeader(request);
-
-    if (!token) {
-      throw new UnauthorizedException('Token not provided');
-    }
-
-    try {
-      const payload = this.jwtService.verify<JwtPayload>(token);
-      request.userId = payload.userId;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      this.logger.error(message);
-      throw new UnauthorizedException('Invalid token');
-    }
-
-    return true;
+    return authenticate(request, this.jwtService, this.usersService, false);
   }
+}
 
-  private extractTokenFromHeader(request: Request): string | undefined {
-    return request.headers.authorization?.split(' ')[1];
+@Injectable()
+export class OptionalAuthGuard implements CanActivate {
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly usersService: UsersService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<Request>();
+    return authenticate(request, this.jwtService, this.usersService, true);
   }
 }

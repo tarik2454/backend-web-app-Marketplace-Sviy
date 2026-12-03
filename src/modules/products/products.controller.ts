@@ -1,34 +1,72 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { ProductsService } from './products.service';
+import { requireRequestUserId } from '../auth/request-user-id';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { Public } from '../auth/public.decorator';
 import { CreateProductDto } from './dto/create-product.dto';
+import { ProductsQueryDto } from './dto/products-query.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 
-@Controller('products')
+import { ProductsService } from './products.service';
+
+@Controller('catalog/adverts')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
-  @Post()
-  create(@Body() createProductDto: CreateProductDto) {
-    return this.productsService.create(createProductDto);
+  @Get()
+  @Public()
+  findAll(@Query() query: ProductsQueryDto, @Req() request: Request) {
+    return this.productsService.findAll(query, request.originalUrl);
   }
 
-  @Get()
-  findAll() {
-    return this.productsService.findAll();
+  @Get('mine')
+  findMine(@Query() query: ProductsQueryDto, @Req() request: Request) {
+    return this.productsService.findMine(
+      query,
+      request.originalUrl,
+      requireRequestUserId(request),
+    );
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.productsService.findOne(+id);
+  @Public()
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.productsService.findOne(id);
+  }
+
+  @Post()
+  create(@Body() createProductDto: CreateProductDto, @Req() request: Request) {
+    return this.productsService.create(
+      createProductDto,
+      requireRequestUserId(request),
+    );
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateProductDto: UpdateProductDto) {
-    return this.productsService.update(+id, updateProductDto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateProductDto: UpdateProductDto,
+    @Req() request: Request,
+  ) {
+    return this.productsService.update(
+      id,
+      updateProductDto,
+      requireRequestUserId(request),
+    );
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.productsService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number, @Req() request: Request) {
+    return this.productsService.remove(id, requireRequestUserId(request));
   }
 }
