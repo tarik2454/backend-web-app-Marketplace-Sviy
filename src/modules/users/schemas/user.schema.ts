@@ -29,6 +29,23 @@ export class User extends Document {
 
   @Prop({ default: 0, min: 0 })
   tokenVersion!: number;
+
+  @Prop({ select: false })
+  auth0Issuer?: string;
+
+  @Prop({ select: false })
+  auth0Subject?: string;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
+
+UserSchema.index(
+  { auth0Issuer: 1, auth0Subject: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      auth0Issuer: { $type: 'string' },
+      auth0Subject: { $type: 'string' },
+    },
+  },
+);

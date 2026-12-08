@@ -12,6 +12,7 @@ import type { Request } from 'express';
 import { CreateUserDto } from '../users/dto/create-user.dto';
 import { UpdateUserDto } from '../users/dto/update-user.dto';
 import { AuthService } from './auth.service';
+import { GoogleAuthService } from './google-auth.service';
 
 import { ConfirmPasswordResetDto } from './dto/confirm-password-reset.dto';
 import { LoginDto } from './dto/login.dto';
@@ -19,11 +20,39 @@ import { LogoutDto } from './dto/logout.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { SetPasswordDto } from './dto/set-password.dto';
+import { GoogleAuthCompleteDto } from './dto/google-auth-complete.dto';
+import { GoogleLinkStartDto } from './dto/google-link-start.dto';
 import { Public } from './public.decorator';
 
 @Controller('account/user')
 export class AccountUserController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly googleAuthService: GoogleAuthService,
+  ) {}
+
+  @Public()
+  @Post('google/start')
+  startGoogleLogin() {
+    return this.googleAuthService.startLogin();
+  }
+
+  @Post('google/link/start')
+  startGoogleLink(
+    @NestRequest() request: Request,
+    @Body() dto: GoogleLinkStartDto,
+  ) {
+    return this.googleAuthService.startLink(
+      requireRequestUserId(request),
+      dto.password,
+    );
+  }
+
+  @Public()
+  @Post('google/complete')
+  completeGoogleAuth(@Body() dto: GoogleAuthCompleteDto) {
+    return this.googleAuthService.complete(dto);
+  }
 
   @Public()
   @Post('register')

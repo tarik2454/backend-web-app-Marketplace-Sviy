@@ -6,6 +6,8 @@ import { UsersModule } from '../users/users.module';
 import { AccountUserController } from './account-user.controller';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { GoogleAuthService } from './google-auth.service';
+import { GoogleOidcClient } from './google-oidc.client';
 import { MongooseModule } from '@nestjs/mongoose';
 import {
   RefreshToken,
@@ -16,6 +18,10 @@ import {
   PasswordResetTokenSchema,
 } from './schemas/password-reset-token.schema';
 import { AuthGuard, OptionalAuthGuard } from './guards/auth.guard';
+import {
+  GoogleAuthTransaction,
+  GoogleAuthTransactionSchema,
+} from './schemas/google-auth-transaction.schema';
 
 @Module({
   imports: [
@@ -25,6 +31,10 @@ import { AuthGuard, OptionalAuthGuard } from './guards/auth.guard';
     MongooseModule.forFeature([
       { name: RefreshToken.name, schema: RefreshTokenSchema },
       { name: PasswordResetToken.name, schema: PasswordResetTokenSchema },
+      {
+        name: GoogleAuthTransaction.name,
+        schema: GoogleAuthTransactionSchema,
+      },
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -36,7 +46,13 @@ import { AuthGuard, OptionalAuthGuard } from './guards/auth.guard';
     }),
   ],
   controllers: [AuthController, AccountUserController],
-  providers: [AuthService, AuthGuard, OptionalAuthGuard],
+  providers: [
+    AuthService,
+    GoogleAuthService,
+    GoogleOidcClient,
+    AuthGuard,
+    OptionalAuthGuard,
+  ],
   exports: [AuthService, AuthGuard, OptionalAuthGuard],
 })
 export class AuthModule {}

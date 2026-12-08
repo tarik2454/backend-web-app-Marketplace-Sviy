@@ -61,6 +61,31 @@ export class AuthService {
     return this.createTokenPair(user);
   }
 
+  async verifyCurrentPasswordForLink(
+    userId: string,
+    currentPassword: string,
+  ): Promise<{ userId: string; tokenVersion: number }> {
+    const user = await this.userModel
+      .findOne({ _id: userId, isActive: { $ne: false } })
+      .exec();
+    if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    return {
+      userId: user._id.toString(),
+      tokenVersion: user.tokenVersion ?? 0,
+    };
+  }
+
+  async createGoogleLoginSession(userId: string) {
+    const user = await this.userModel
+      .findOne({ _id: userId, isActive: { $ne: false } })
+      .exec();
+    if (!user) throw new UnauthorizedException('Invalid Google account');
+    return this.createTokenPair(user);
+  }
+
   async getCurrentUser(userId: string) {
     return this.usersService.findOne(userId);
   }

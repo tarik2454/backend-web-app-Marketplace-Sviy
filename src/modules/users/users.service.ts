@@ -23,6 +23,7 @@ export type SafeUser = {
   phone?: string;
   address?: { city?: string; street?: string; number?: string };
   role: string;
+  googleLinked: boolean;
 };
 
 const ADDRESS_FIELDS = ['city', 'street', 'number'] as const;
@@ -53,6 +54,7 @@ export class UsersService {
       ...(user.phone ? { phone: user.phone } : {}),
       ...(user.address ? { address: { ...user.address } } : {}),
       role: user.role,
+      googleLinked: Boolean(user.auth0Subject),
     };
   }
 
@@ -123,14 +125,20 @@ export class UsersService {
   }
 
   async findAll(): Promise<SafeUser[]> {
-    const users = await this.userModel.find().exec();
+    const users = await this.userModel
+      .find()
+      .select('+auth0Subject')
+      .exec();
     return users.map((user) => this.buildSafeUser(user));
   }
 
   async findOne(id: string): Promise<SafeUser> {
     if (!this.hasObjectIdShape(id))
       throw new NotFoundException('User not found');
-    const user = await this.userModel.findById(id).exec();
+    const user = await this.userModel
+      .findById(id)
+      .select('+auth0Subject')
+      .exec();
     if (!user) throw new NotFoundException('User not found');
     return this.buildSafeUser(user);
   }
@@ -170,6 +178,7 @@ export class UsersService {
         { $set: changes },
         { new: true, runValidators: true },
       )
+      .select('+auth0Subject')
       .exec();
     if (!updatedUser) throw new NotFoundException('User not found');
     return this.buildSafeUser(updatedUser);
@@ -178,7 +187,10 @@ export class UsersService {
   async remove(id: string): Promise<SafeUser> {
     if (!this.hasObjectIdShape(id))
       throw new NotFoundException('User not found');
-    const deletedUser = await this.userModel.findByIdAndDelete(id).exec();
+    const deletedUser = await this.userModel
+      .findByIdAndDelete(id)
+      .select('+auth0Subject')
+      .exec();
     if (!deletedUser) throw new NotFoundException('User not found');
     return this.buildSafeUser(deletedUser);
   }

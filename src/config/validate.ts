@@ -27,5 +27,84 @@ export function validateEnvironment(env: Record<string, unknown>) {
       throw new Error('CORS_ORIGINS must contain comma-separated HTTP origins');
     }
   }
-  return { ...env, PORT: port, CORS_ORIGINS: origins.join(',') };
+  const auth0Keys = [
+    'AUTH0_ISSUER_URL',
+    'AUTH0_CLIENT_ID',
+    'AUTH0_CLIENT_SECRET',
+    'AUTH0_CALLBACK_URL',
+  ] as const;
+  const auth0Values = auth0Keys.map((key) => {
+    const value = env[key];
+    if (value === undefined || value === null || value === '') return '';
+    if (typeof value !== 'string') {
+      throw new Error('Invalid value for ' + key);
+    }
+    return value.trim();
+  });
+  const configuredAuth0Values = auth0Values.filter(Boolean);
+  if (
+    configuredAuth0Values.length !== 0 &&
+    configuredAuth0Values.length !== auth0Keys.length
+  ) {
+    throw new Error(
+      'AUTH0_ISSUER_URL, AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET and AUTH0_CALLBACK_URL must be configured together',
+    );
+  }
+
+  if (configuredAuth0Values.length === auth0Keys.length) {
+    const [issuerValue, clientId, clientSecret, callbackValue] =
+      auth0Values as [string, string, string, string];
+
+    let issuer: URL;
+    let callback: URL;
+    try {
+      issuer = new URL(issuerValue);
+      callback = new URL(callbackValue);
+    } catch {
+      throw new Error('Invalid Auth0 URL configuration');
+    }
+
+    if (
+      issuer.protocol !== 'https:' ||
+      issuer.username ||
+      issuer.password ||
+      issuer.search ||
+      issuer.hash
+    ) {
+      throw new Error('AUTH0_ISSUER_URL must be an HTTPS issuer URL');
+    }
+
+    const localCallbackHost = [
+      'localhost',
+      '127.0.0.1',
+      '[::1]',
+      '::1',
+    ].includes(callback.hostname);
+    if (
+      !clientId ||
+      !clientSecret ||
+      callback.pathname !== '/api/auth/google/callback' ||
+      callback.search ||
+      callback.hash ||
+      callback.username ||
+      callback.password ||
+      (callback.protocol !== 'https:' &&
+        !(callback.protocol === 'http:' && localCallbackHost))
+    ) {
+      throw new Error(
+        'AUTH0_CALLBACK_URL must be a secure URL ending in /api/auth/google/callback',
+      );
+    }
+  }
+
+  return {
+    ...env,
+    PORT: port,
+    CORS_ORIGINS: origins.join(','),
+    ...(configuredAuth0Values.length === auth0Keys.length
+      ? Object.fromEntries(
+          auth0Keys.map((key, index) => [key, auth0Values[index]]),
+        )
+      : {}),
+  };
 }

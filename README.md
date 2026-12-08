@@ -21,6 +21,19 @@ NEXT_PUBLIC_MEDIA_BASE_URL=
 
 Фотографії зберігаються у `uploads/catalog`. У розгортанні задайте `CATALOG_UPLOAD_DIR` і змонтуйте постійний том для цього каталогу.
 
+## Вхід через Google
+
+Створіть в Auth0 застосунок типу **Regular Web Application**. Для автентифікації на token endpoint виберіть **Client Secret (Post)**. Увімкніть для нього з’єднання Google (`google-oauth2`). Для production налаштуйте в цьому з’єднанні власні облікові дані Google OAuth. [Налаштування Google в Auth0](https://auth0.com/docs/authenticate/identity-providers/social-identity-providers/google)
+
+Додайте до **Allowed Callback URLs** повну адресу маршруту фронтенду. Для локального запуску це `http://localhost:3000/api/auth/google/callback`. Для розгорнутого застосунку вкажіть його HTTPS-адресу з тим самим шляхом.
+
+| Сервер | Налаштування |
+| --- | --- |
+| NestJS | Встановіть `AUTH0_ISSUER_URL` (наприклад, `https://your-tenant.eu.auth0.com/`), `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` і `AUTH0_CALLBACK_URL`. Адреса callback має точно збігатися з адресою в Auth0. |
+| Next.js | Встановіть такий самий `AUTH0_ISSUER_URL`, браузерний `APP_ORIGIN` (локально `http://localhost:3000`) і внутрішню адресу NestJS у `MARKETPLACE_API_BASE_URL`. |
+
+Після зміни налаштувань перезапустіть обидва сервери. Користувач із наявним профілем може увійти за паролем, відкрити «Мої дані» та підтвердити прив’язку Google поточним паролем.
+
 ## Демонстраційний каталог
 
 З кореня репозиторію виконайте `npm run seed:catalog` (Node.js 22.9+). Команда бере `DB_HOST` із середовища або з `.env` і додає до вибраної бази продавчиню Бабу Галю та три оголошення зі старого фронтенда: сало, вареники з картоплею і виноградний джем. Повторний запуск додає фото до активних демонстраційних оголошень із порожньою галереєю. Для продавчині генерується випадковий пароль.
