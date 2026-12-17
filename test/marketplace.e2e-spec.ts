@@ -190,7 +190,7 @@ describe('marketplace HTTP contracts', () => {
     expect(json<Session>(login).access).toEqual(expect.any(String));
   });
 
-  it('creates an advert, serves the uploaded photo, and fulfils the order once', async () => {
+  it('limits advert photos to five, serves the uploaded photos, and fulfils the order once', async () => {
     const api = request(app.getHttpServer());
     const seller = await account('seller@example.test');
     const buyer = await account('buyer@example.test');
@@ -216,18 +216,36 @@ describe('marketplace HTTP contracts', () => {
         payment_comment: '',
       })
       .expect(201);
-    expect(json<{ id: number }>(advert).id).toEqual(expect.any(Number));
+    const advertId = json<{ id: number }>(advert).id;
+    expect(advertId).toEqual(expect.any(Number));
     const photo = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWP4v0ARK2IYWhIA+s1wAa0iREYAAAAASUVORK5CYII=',
       'base64',
     );
-    const upload = await api
-      .post('/api/catalog/images/multiple_create/')
-      .auth(seller.access, { type: 'bearer' })
-      .field('advert', String(json<{ id: number }>(advert).id))
-      .attach('files', photo, 'honey.png')
-      .expect(201);
-    const [image] = json<{ data: { url: string }[] }>(upload).data;
+    const uploadPhotos = (count: number) => {
+      const upload = api
+        .post('/api/catalog/images/multiple_create/')
+        .auth(seller.access, { type: 'bearer' })
+        .field('advert', String(advertId));
+      for (let index = 0; index < count; index++) {
+        upload.attach('files', photo, `honey-${index + 1}.png`);
+      }
+      return upload;
+    };
+
+    await uploadPhotos(6).expect(400);
+    const upload = await uploadPhotos(5).expect(201);
+    const { data: images } = json<{ data: { id: number; url: string }[] }>(
+      upload,
+    );
+    expect(images).toHaveLength(5);
+    await uploadPhotos(1).expect(400);
+    const savedAdvert = await api
+      .get(`/api/catalog/adverts/${advertId}/`)
+      .expect(200);
+    expect(json<{ images: typeof images }>(savedAdvert).images).toEqual(images);
+
+    const [image] = images;
     expect(image.url).toMatch(/^\/media\//);
     const downloaded = await api.get(image.url).expect(200);
     expect(downloaded.headers['content-type']).toMatch(/image\/png/);

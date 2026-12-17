@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
 
-export const MAX_PRODUCT_IMAGES = 6;
+export const MAX_PRODUCT_IMAGES = 5;
 export const MAX_PRODUCT_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
+export const CLOUDINARY_PRODUCT_FOLDER = 'backend-web-app-Marketplace-Sviy';
 export function getProductUploadDirectory(): string {
   return resolve(
     process.env.CATALOG_UPLOAD_DIR ??

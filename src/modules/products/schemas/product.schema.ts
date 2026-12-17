@@ -14,6 +14,9 @@ export class ProductImage {
   @Prop({ required: true })
   url!: string;
 
+  @Prop({ type: String })
+  cloudinaryUrl?: string;
+
   @Prop({ required: true })
   storageName!: string;
 

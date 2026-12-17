@@ -7,15 +7,22 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { FilterQuery, Model } from 'mongoose';
+import {
+  getCloudinaryProductPhotoUrl,
+  uploadCloudinaryProductPhoto,
+} from './cloudinary-product-photos';
 import {
   getProductUploadDirectory,
   MAX_PRODUCT_IMAGES,
   MAX_PRODUCT_IMAGE_SIZE_BYTES,
 } from './constants/catalog.constants';
 import { CatalogIdsService } from './catalog-ids.service';
-import { DEMO_IMAGE_NAMES } from './constants/demo-images';
+import {
+  getLocalProductPhoto,
+  type StoredMediaFile,
+} from './local-product-photos';
 import { Product, ProductImage } from './schemas/product.schema';
 
 export interface UploadedProductImage {
@@ -29,15 +36,12 @@ export interface ProductApiImage {
   url: string;
 }
 
-export interface StoredMediaFile {
-  path: string;
-  contentType: 'image/jpeg' | 'image/png';
-}
-
 interface PreparedImage {
   buffer: Buffer;
   contentType: 'image/jpeg' | 'image/png';
 }
+
+const IMAGE_LIMIT_ERROR = `Для оголошення можна додати не більше ${MAX_PRODUCT_IMAGES} фото.`;
 
 function detectImageType(buffer: Buffer): PreparedImage['contentType'] | null {
   const isPng =
@@ -74,7 +78,9 @@ export class ProductImagesService {
       throw new BadRequestException('advert must be a positive integer.');
     }
     if (files.length === 0 || files.length > MAX_PRODUCT_IMAGES) {
-      throw new BadRequestException('Додайте від 1 до 6 фото оголошення.');
+      throw new BadRequestException(
+        `Додайте від 1 до ${MAX_PRODUCT_IMAGES} фото оголошення.`,
+      );
     }
 
     const product = await this.productModel
@@ -83,28 +89,40 @@ export class ProductImagesService {
     if (!product) throw new NotFoundException('Оголошення не знайдено.');
     const existingImages = product.images ?? [];
     if (existingImages.length + files.length > MAX_PRODUCT_IMAGES) {
-      throw new BadRequestException(
-        'Для оголошення можна додати не більше 6 фото.',
-      );
+      throw new BadRequestException(IMAGE_LIMIT_ERROR);
     }
 
     const preparedFiles = files.map((file) => this.validateUploadedImage(file));
+    const useCloudinary = Boolean(process.env.CLOUDINARY_URL);
     const uploadDirectory = getProductUploadDirectory();
-    const storedPaths: string[] = [];
+    const rollback: Array<() => Promise<unknown>> = [];
     const images: ProductImage[] = [];
 
     try {
-      await mkdir(uploadDirectory, { recursive: true, mode: 0o750 });
+      if (!useCloudinary) {
+        await mkdir(uploadDirectory, { recursive: true, mode: 0o750 });
+      }
       for (const file of preparedFiles) {
         const imageId = await this.idsService.nextImageId();
         const extension = file.contentType === 'image/png' ? '.png' : '.jpg';
         const storageName = `${randomUUID()}${extension}`;
-        const filePath = resolve(uploadDirectory, storageName);
-        await writeFile(filePath, file.buffer, { flag: 'wx', mode: 0o640 });
-        storedPaths.push(filePath);
+        let cloudinaryUrl: string | undefined;
+        if (useCloudinary) {
+          const stored = await uploadCloudinaryProductPhoto(
+            storageName,
+            file.buffer,
+          );
+          cloudinaryUrl = stored.url;
+          rollback.push(stored.remove);
+        } else {
+          const filePath = resolve(uploadDirectory, storageName);
+          await writeFile(filePath, file.buffer, { flag: 'wx', mode: 0o640 });
+          rollback.push(() => unlink(filePath));
+        }
         images.push({
           id: imageId,
           url: `/media/${storageName}`,
+          cloudinaryUrl,
           storageName,
           contentType: file.contentType,
         });
@@ -140,16 +158,12 @@ export class ProductImagesService {
           status: 'active',
         });
         if (!stillOwned) throw new NotFoundException('Оголошення не знайдено.');
-        throw new BadRequestException(
-          'Для оголошення можна додати не більше 6 фото.',
-        );
+        throw new BadRequestException(IMAGE_LIMIT_ERROR);
       }
 
       return { data: images.map(({ id, url }) => ({ id, url })) };
     } catch (error) {
-      await Promise.all(
-        storedPaths.map((filePath) => unlink(filePath).catch(() => undefined)),
-      );
+      await Promise.allSettled(rollback.map((remove) => remove()));
       if (
         error instanceof BadRequestException ||
         error instanceof NotFoundException
@@ -162,31 +176,31 @@ export class ProductImagesService {
     }
   }
 
-  getStoredMediaFile(fileName: string): StoredMediaFile {
-    if (DEMO_IMAGE_NAMES.has(fileName)) {
-      return {
-        path: resolve(process.cwd(), 'public', 'media', fileName),
-        contentType: 'image/jpeg',
-      };
-    }
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png)$/.test(
-        fileName,
+  async getStoredMediaFile(fileName: string): Promise<StoredMediaFile | URL> {
+    const file = getLocalProductPhoto(fileName);
+    if (!file) throw new NotFoundException('Фото не знайдено.');
+
+    const product = await this.productModel
+      .findOne(
+        {
+          images: {
+            $elemMatch: {
+              storageName: fileName,
+              cloudinaryUrl: { $exists: true },
+            },
+          },
+        },
+        { 'images.$': 1 },
       )
-    ) {
-      throw new NotFoundException('Фото не знайдено.');
+      .lean()
+      .exec();
+    const storedUrl = product?.images[0]?.cloudinaryUrl;
+    if (storedUrl) {
+      const url = getCloudinaryProductPhotoUrl(fileName, storedUrl);
+      if (url) return url;
     }
 
-    const uploadDirectory = getProductUploadDirectory();
-    const filePath = resolve(uploadDirectory, fileName);
-    if (dirname(filePath) !== uploadDirectory) {
-      throw new NotFoundException('Фото не знайдено.');
-    }
-
-    return {
-      path: filePath,
-      contentType: fileName.endsWith('.png') ? 'image/png' : 'image/jpeg',
-    };
+    return file;
   }
 
   private validateUploadedImage(file: UploadedProductImage): PreparedImage {
