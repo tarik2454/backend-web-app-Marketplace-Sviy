@@ -1,4 +1,19 @@
-export function validateEnvironment(env: Record<string, unknown>) {
+const AUTH0_KEYS = [
+  'AUTH0_ISSUER_URL',
+  'AUTH0_CLIENT_ID',
+  'AUTH0_CLIENT_SECRET',
+  'AUTH0_CALLBACK_URL',
+] as const;
+
+type ValidatedEnvironment = Record<string, unknown> &
+  Partial<Record<(typeof AUTH0_KEYS)[number], string | null>> & {
+    PORT: number;
+    CORS_ORIGINS: string;
+  };
+
+export function validateEnvironment(
+  env: Record<string, unknown>,
+): ValidatedEnvironment {
   if (
     typeof env.DB_HOST !== 'string' ||
     !/^mongodb(?:\+srv)?:\/\//.test(env.DB_HOST)
@@ -27,13 +42,7 @@ export function validateEnvironment(env: Record<string, unknown>) {
       throw new Error('CORS_ORIGINS must contain comma-separated HTTP origins');
     }
   }
-  const auth0Keys = [
-    'AUTH0_ISSUER_URL',
-    'AUTH0_CLIENT_ID',
-    'AUTH0_CLIENT_SECRET',
-    'AUTH0_CALLBACK_URL',
-  ] as const;
-  const auth0Values = auth0Keys.map((key) => {
+  const auth0Values = AUTH0_KEYS.map((key) => {
     const value = env[key];
     if (value === undefined || value === null || value === '') return '';
     if (typeof value !== 'string') {
@@ -44,14 +53,14 @@ export function validateEnvironment(env: Record<string, unknown>) {
   const configuredAuth0Values = auth0Values.filter(Boolean);
   if (
     configuredAuth0Values.length !== 0 &&
-    configuredAuth0Values.length !== auth0Keys.length
+    configuredAuth0Values.length !== AUTH0_KEYS.length
   ) {
     throw new Error(
       'AUTH0_ISSUER_URL, AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET and AUTH0_CALLBACK_URL must be configured together',
     );
   }
 
-  if (configuredAuth0Values.length === auth0Keys.length) {
+  if (configuredAuth0Values.length === AUTH0_KEYS.length) {
     const [issuerValue, clientId, clientSecret, callbackValue] =
       auth0Values as [string, string, string, string];
 
@@ -101,9 +110,9 @@ export function validateEnvironment(env: Record<string, unknown>) {
     ...env,
     PORT: port,
     CORS_ORIGINS: origins.join(','),
-    ...(configuredAuth0Values.length === auth0Keys.length
+    ...(configuredAuth0Values.length === AUTH0_KEYS.length
       ? Object.fromEntries(
-          auth0Keys.map((key, index) => [key, auth0Values[index]]),
+          AUTH0_KEYS.map((key, index) => [key, auth0Values[index]]),
         )
       : {}),
   };

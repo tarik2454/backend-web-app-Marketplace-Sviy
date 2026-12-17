@@ -70,8 +70,7 @@ describe('validateEnvironment Auth0 settings', () => {
       validateEnvironment({
         ...BASE_ENV,
         ...LOCAL_AUTH0_ENV,
-        AUTH0_CALLBACK_URL:
-          'http://app.example.test/api/auth/google/callback',
+        AUTH0_CALLBACK_URL: 'http://app.example.test/api/auth/google/callback',
       }),
     ).toThrow('/api/auth/google/callback');
   });
