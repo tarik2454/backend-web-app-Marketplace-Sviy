@@ -1,26 +1,14 @@
 import { escapeRegExp } from '../../common/escape-regexp';
 import { isDuplicateKeyError } from '../../database/is-duplicate-key-error';
 import { requireAuthenticatedObjectId } from '../auth/authenticated-object-id';
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import {
-  createAccountRecordsPage,
-  getAccountRecordsPageWindow,
-} from '../orders/account-record-pagination';
+import { createAccountRecordsPage, getAccountRecordsPageWindow } from '../orders/account-record-pagination';
 import { Order } from '../orders/schemas/order.schema';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { ListReviewsDto } from './dto/list-reviews.dto';
-import {
-  REVIEW_DIRECTION,
-  REVIEW_STATUS,
-  type ReviewDirection,
-} from './constants/review.constants';
+import { REVIEW_DIRECTION, REVIEW_STATUS, type ReviewDirection } from './constants/review.constants';
 import { Review } from './schemas/review.schema';
 
 type ReviewRecord = {
@@ -46,29 +34,18 @@ export class ReviewsService {
     const buyerId = requireAuthenticatedObjectId(userId);
     const orderId = this.parseId(dto.order_id, 'order');
     const itemId = this.parseId(dto.item_id, 'order item');
-    const order = await this.orderModel
-      .findOne({ _id: orderId, buyerId })
-      .exec();
+    const order = await this.orderModel.findOne({ _id: orderId, buyerId }).exec();
     if (!order) throw new NotFoundException('Purchased order not found');
 
-    const item = order.items.find(
-      (candidate) => candidate._id.toString() === itemId.toString(),
-    );
-    if (!item)
-      throw new BadRequestException('Item does not belong to this order');
-    const sellerOrder = order.sellerOrders.find(
-      (entry) => entry.sellerId === item.sellerId,
-    );
-    if (!sellerOrder)
-      throw new BadRequestException('Order item has no seller record');
+    const item = order.items.find((candidate) => candidate._id.toString() === itemId.toString());
+    if (!item) throw new BadRequestException('Item does not belong to this order');
+    const sellerOrder = order.sellerOrders.find((entry) => entry.sellerId === item.sellerId);
+    if (!sellerOrder) throw new BadRequestException('Order item has no seller record');
 
     const comment = dto.comment.trim();
     if (!comment) throw new BadRequestException('Review comment is required');
-    const existing = await this.reviewModel
-      .findOne({ orderId, itemId, buyerId })
-      .exec();
-    if (existing)
-      return this.createResponseIfSame(existing, dto.rating, comment);
+    const existing = await this.reviewModel.findOne({ orderId, itemId, buyerId }).exec();
+    if (existing) return this.createResponseIfSame(existing, dto.rating, comment);
 
     const review = new this.reviewModel({
       orderId,
@@ -90,9 +67,7 @@ export class ReviewsService {
       return this.createResponseIfSame(saved, dto.rating, comment);
     } catch (error) {
       if (!isDuplicateKeyError(error)) throw error;
-      const raced = await this.reviewModel
-        .findOne({ orderId, itemId, buyerId })
-        .exec();
+      const raced = await this.reviewModel.findOne({ orderId, itemId, buyerId }).exec();
       if (!raced) throw new ConflictException('Review could not be saved');
       return this.createResponseIfSame(raced, dto.rating, comment);
     }
@@ -101,8 +76,7 @@ export class ReviewsService {
   async findMine(userId: string, query: ListReviewsDto) {
     const currentUserId = requireAuthenticatedObjectId(userId).toString();
     const conditions: Record<string, unknown>[] = [];
-    if (query.direction === REVIEW_DIRECTION.WRITTEN)
-      conditions.push({ buyerId: currentUserId });
+    if (query.direction === REVIEW_DIRECTION.WRITTEN) conditions.push({ buyerId: currentUserId });
     else if (query.direction === REVIEW_DIRECTION.RECEIVED) {
       conditions.push({ sellerId: currentUserId });
     } else {
@@ -117,15 +91,10 @@ export class ReviewsService {
     if (search) {
       const expression = new RegExp(escapeRegExp(search), 'i');
       conditions.push({
-        $or: [
-          { productName: expression },
-          { comment: expression },
-          { authorName: expression },
-        ],
+        $or: [{ productName: expression }, { comment: expression }, { authorName: expression }],
       });
     }
-    const filter =
-      conditions.length === 1 ? conditions[0] : { $and: conditions };
+    const filter = conditions.length === 1 ? conditions[0] : { $and: conditions };
     const page = getAccountRecordsPageWindow(query);
     const count = await this.reviewModel.countDocuments(filter).exec();
     const ordering = query.ordering ?? '-created_at';
@@ -145,33 +114,19 @@ export class ReviewsService {
             : REVIEW_DIRECTION.RECEIVED;
       return this.toRecord(review, direction);
     });
-    return createAccountRecordsPage(
-      records,
-      count,
-      page.page,
-      page.pageSize,
-      query,
-    );
+    return createAccountRecordsPage(records, count, page.page, page.pageSize, query);
   }
 
   async remove(userId: string, reviewId: string): Promise<void> {
     const buyerId = requireAuthenticatedObjectId(userId);
     const id = this.parseId(reviewId, 'review');
-    const deleted = await this.reviewModel
-      .findOneAndDelete({ _id: id, buyerId })
-      .exec();
+    const deleted = await this.reviewModel.findOneAndDelete({ _id: id, buyerId }).exec();
     if (!deleted) throw new NotFoundException('Review not found');
   }
 
-  private createResponseIfSame(
-    review: Review,
-    rating: number,
-    comment: string,
-  ): ReviewRecord {
+  private createResponseIfSame(review: Review, rating: number, comment: string): ReviewRecord {
     if (review.rating !== rating || review.comment !== comment) {
-      throw new ConflictException(
-        'A review already exists for this order item with different content',
-      );
+      throw new ConflictException('A review already exists for this order item with different content');
     }
     return this.toRecord(review, REVIEW_DIRECTION.WRITTEN, true);
   }

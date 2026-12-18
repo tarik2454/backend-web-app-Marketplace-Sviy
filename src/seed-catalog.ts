@@ -4,23 +4,10 @@ import { hash } from 'bcrypt';
 import { createConnection, Types, type Model } from 'mongoose';
 import { generateDemoListings } from './demo-catalog-listings';
 import { CatalogIdsService } from './modules/products/catalog-ids.service';
-import {
-  DEMO_GALLERIES,
-  getDemoPhotoUrl,
-} from './modules/products/constants/demo-images';
-import {
-  CatalogCounter,
-  CatalogCounterSchema,
-} from './modules/products/schemas/catalog-counter.schema';
-import {
-  CatalogSeller,
-  CatalogSellerSchema,
-} from './modules/products/schemas/catalog-seller.schema';
-import {
-  Product,
-  ProductImage,
-  ProductSchema,
-} from './modules/products/schemas/product.schema';
+import { DEMO_GALLERIES, getDemoPhotoUrl } from './modules/products/constants/demo-images';
+import { CatalogCounter, CatalogCounterSchema } from './modules/products/schemas/catalog-counter.schema';
+import { CatalogSeller, CatalogSellerSchema } from './modules/products/schemas/catalog-seller.schema';
+import { Product, ProductImage, ProductSchema } from './modules/products/schemas/product.schema';
 import { User, UserSchema } from './modules/users/schemas/user.schema';
 
 // Fixed Mongo IDs identify only these fixtures. Public IDs come from the API counters.
@@ -38,8 +25,7 @@ const featuredListings = [
   {
     _id: 'c0bf378ad134cfb7d7309f03',
     name: 'Джем з винограду з червоним вином',
-    descr:
-      'Джем із винограду сорту «Молдова» з десертним мускатним вином, пектином і цукром. Маса нетто 130 г.',
+    descr: 'Джем із винограду сорту «Молдова» з десертним мускатним вином, пектином і цукром. Маса нетто 130 г.',
     category: 1102,
     price: 200,
     unit: 'pcs',
@@ -56,15 +42,10 @@ const featuredListings = [
   },
 ] as const;
 
-const additionalListings = generateDemoListings(
-  featuredListings.map(({ category }) => category),
-);
+const additionalListings = generateDemoListings(featuredListings.map(({ category }) => category));
 const seedBatchSize = 25;
 
-async function createDemoImages(
-  ids: CatalogIdsService,
-  storageNames: readonly string[],
-): Promise<ProductImage[]> {
+async function createDemoImages(ids: CatalogIdsService, storageNames: readonly string[]): Promise<ProductImage[]> {
   const images: ProductImage[] = [];
   for (const storageName of storageNames) {
     images.push({
@@ -84,12 +65,7 @@ function requireDemoPhotoUrl(storageName: string): string {
   return url;
 }
 
-async function seedAdditionalListings(
-  products: Model<Product>,
-  ids: CatalogIdsService,
-  owner: number,
-  now: Date,
-) {
+async function seedAdditionalListings(products: Model<Product>, ids: CatalogIdsService, owner: number, now: Date) {
   const existing = await products
     .find({
       _id: { $in: additionalListings.map(({ _id }) => _id) },
@@ -97,9 +73,7 @@ async function seedAdditionalListings(
     })
     .select('name status images')
     .lean();
-  const existingById = new Map(
-    existing.map((listing) => [listing._id.toString(), listing]),
-  );
+  const existingById = new Map(existing.map((listing) => [listing._id.toString(), listing]));
   const pending = additionalListings.filter(({ _id, name, legacyCover }) => {
     const listing = existingById.get(_id);
     if (!listing) return true;
@@ -201,12 +175,7 @@ async function seedCatalog() {
     const products = db.model(Product.name, ProductSchema);
     const counters = db.model(CatalogCounter.name, CatalogCounterSchema);
     const sellers = db.model(CatalogSeller.name, CatalogSellerSchema);
-    await Promise.all([
-      users.init(),
-      products.init(),
-      counters.init(),
-      sellers.init(),
-    ]);
+    await Promise.all([users.init(), products.init(), counters.init(), sellers.init()]);
     const ids = new CatalogIdsService(counters, sellers);
     const seller = {
       _id: new Types.ObjectId(sellerId),
@@ -229,12 +198,8 @@ async function seedCatalog() {
 
     for (const { _id, photos, ...listing } of featuredListings) {
       const fixture = { _id: new Types.ObjectId(_id), ownerUserId: sellerId };
-      const existing = await products
-        .findOne(fixture)
-        .select('status images')
-        .lean();
-      if (existing && (existing.status !== 'active' || existing.images?.length))
-        continue;
+      const existing = await products.findOne(fixture).select('status images').lean();
+      if (existing && (existing.status !== 'active' || existing.images?.length)) continue;
       const images = await createDemoImages(ids, photos);
       if (existing) {
         await products.updateOne(
@@ -267,9 +232,7 @@ async function seedCatalog() {
       );
     }
     await seedAdditionalListings(products, ids, owner, now);
-    console.log(
-      `Catalog fixtures present: ${featuredListings.length + additionalListings.length}`,
-    );
+    console.log(`Catalog fixtures present: ${featuredListings.length + additionalListings.length}`);
   } finally {
     await db.close();
   }

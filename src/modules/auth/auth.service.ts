@@ -51,9 +51,7 @@ export class AuthService {
 
   async login(loginData: LoginDto) {
     const email = loginData.email.trim().toLowerCase();
-    const user = await this.userModel
-      .findOne({ email, isActive: { $ne: false } })
-      .exec();
+    const user = await this.userModel.findOne({ email, isActive: { $ne: false } }).exec();
     if (!user || !(await bcrypt.compare(loginData.password, user.password))) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -65,9 +63,7 @@ export class AuthService {
     userId: string,
     currentPassword: string,
   ): Promise<{ userId: string; tokenVersion: number }> {
-    const user = await this.userModel
-      .findOne({ _id: userId, isActive: { $ne: false } })
-      .exec();
+    const user = await this.userModel.findOne({ _id: userId, isActive: { $ne: false } }).exec();
     if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
       throw new UnauthorizedException('Current password is incorrect');
     }
@@ -79,9 +75,7 @@ export class AuthService {
   }
 
   async createGoogleLoginSession(userId: string) {
-    const user = await this.userModel
-      .findOne({ _id: userId, isActive: { $ne: false } })
-      .exec();
+    const user = await this.userModel.findOne({ _id: userId, isActive: { $ne: false } }).exec();
     if (!user) throw new UnauthorizedException('Invalid Google account');
     return this.createTokenPair(user);
   }
@@ -94,15 +88,9 @@ export class AuthService {
     return this.usersService.update(userId, values);
   }
 
-  async changePassword(
-    userId: string,
-    currentPassword: string,
-    newPassword: string,
-  ): Promise<{ ok: true }> {
+  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<{ ok: true }> {
     assertPasswordPolicy(newPassword);
-    const user = await this.userModel
-      .findOne({ _id: userId, isActive: { $ne: false } })
-      .exec();
+    const user = await this.userModel.findOne({ _id: userId, isActive: { $ne: false } }).exec();
     if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
       throw new UnauthorizedException('Current password is incorrect');
     }
@@ -137,9 +125,7 @@ export class AuthService {
   async logoutRefreshToken(refreshToken?: string): Promise<{ ok: true }> {
     if (!refreshToken) return { ok: true };
 
-    await this.refreshTokenModel
-      .deleteOne({ tokenHash: this.hashRefreshToken(refreshToken) })
-      .exec();
+    await this.refreshTokenModel.deleteOne({ tokenHash: this.hashRefreshToken(refreshToken) }).exec();
     // Consume a token stored in plaintext by the previous implementation if it
     // has not yet been rotated.
     await this.refreshTokenModel.deleteOne({ token: refreshToken }).exec();
@@ -170,9 +156,7 @@ export class AuthService {
       throw new UnauthorizedException('Session expired. Please login again.');
     }
 
-    const user = await this.userModel
-      .findOne({ _id: existing.userId, isActive: { $ne: false } })
-      .exec();
+    const user = await this.userModel.findOne({ _id: existing.userId, isActive: { $ne: false } }).exec();
     if (!user || (existing.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
       throw new UnauthorizedException('Invalid refresh token');
     }
@@ -184,9 +168,7 @@ export class AuthService {
     const email = emailValue.trim().toLowerCase();
     const emailConfig = this.getPasswordResetEmailConfig();
     const resetSecret = this.getPasswordResetSecret();
-    const user = await this.userModel
-      .findOne({ email, isActive: { $ne: false } })
-      .exec();
+    const user = await this.userModel.findOne({ email, isActive: { $ne: false } }).exec();
 
     // Avoid account enumeration: all valid email submissions receive the same
     // response. Unknown accounts never receive a usable reset credential.
@@ -196,9 +178,7 @@ export class AuthService {
     const tokenHash = this.hashResetCode(code, resetSecret);
     const now = new Date();
     const expiresAt = new Date(now.getTime() + PASSWORD_RESET_EXPIRATION_MS);
-    const resendCutoff = new Date(
-      now.getTime() - PASSWORD_RESET_RESEND_DELAY_MS,
-    );
+    const resendCutoff = new Date(now.getTime() - PASSWORD_RESET_RESEND_DELAY_MS);
     const previous = await this.passwordResetTokenModel
       .findOneAndUpdate(
         {
@@ -226,9 +206,7 @@ export class AuthService {
 
     let createdRecordId: Types.ObjectId | undefined;
     if (!previous) {
-      const current = await this.passwordResetTokenModel
-        .findOne({ userId: user._id })
-        .exec();
+      const current = await this.passwordResetTokenModel.findOne({ userId: user._id }).exec();
       if (current) return { ok: true };
 
       try {
@@ -271,10 +249,7 @@ export class AuthService {
         // Keep the cooldown even if the provider is down, but make the
         // undelivered code unusable.
         await this.passwordResetTokenModel
-          .updateOne(
-            { _id: createdRecordId, tokenHash },
-            { $set: { attemptsRemaining: 0 } },
-          )
+          .updateOne({ _id: createdRecordId, tokenHash }, { $set: { attemptsRemaining: 0 } })
           .exec();
       }
       // Keep the response opaque when delivery fails, so a provider outage
@@ -285,11 +260,7 @@ export class AuthService {
     return { ok: true };
   }
 
-  async confirmPasswordReset({
-    email: emailValue,
-    code,
-    password,
-  }: ConfirmPasswordResetDto): Promise<{ ok: true }> {
+  async confirmPasswordReset({ email: emailValue, code, password }: ConfirmPasswordResetDto): Promise<{ ok: true }> {
     assertPasswordPolicy(password);
     const resetSecret = this.getPasswordResetSecret();
     const email = emailValue.trim().toLowerCase();
@@ -308,10 +279,7 @@ export class AuthService {
     }
 
     const suppliedHash = this.hashResetCode(code, resetSecret);
-    const matches = timingSafeEqual(
-      Buffer.from(resetRecord.tokenHash, 'hex'),
-      Buffer.from(suppliedHash, 'hex'),
-    );
+    const matches = timingSafeEqual(Buffer.from(resetRecord.tokenHash, 'hex'), Buffer.from(suppliedHash, 'hex'));
 
     if (!matches) {
       await this.passwordResetTokenModel
@@ -335,8 +303,7 @@ export class AuthService {
         attemptsRemaining: { $gt: 0 },
       })
       .exec();
-    if (!consumed)
-      throw new BadRequestException('Invalid or expired reset code');
+    if (!consumed) throw new BadRequestException('Invalid or expired reset code');
 
     const result = await this.userModel
       .findOneAndUpdate(
@@ -355,19 +322,11 @@ export class AuthService {
     return { ok: true };
   }
 
-  async storeRefreshToken(
-    token: string,
-    userId: string,
-    issuedAt?: Date,
-    tokenVersion = 0,
-  ): Promise<void> {
+  async storeRefreshToken(token: string, userId: string, issuedAt?: Date, tokenVersion = 0): Promise<void> {
     const now = new Date();
     const sessionStartedAt = issuedAt ?? now;
     const expiryDate = new Date(
-      Math.min(
-        now.getTime() + REFRESH_TOKEN_EXPIRATION_MS,
-        sessionStartedAt.getTime() + MAX_SESSION_TIME_MS,
-      ),
+      Math.min(now.getTime() + REFRESH_TOKEN_EXPIRATION_MS, sessionStartedAt.getTime() + MAX_SESSION_TIME_MS),
     );
 
     await this.refreshTokenModel.create({
@@ -386,24 +345,14 @@ export class AuthService {
       { expiresIn: ACCESS_TOKEN_EXPIRATION },
     );
     const refresh = randomBytes(48).toString('base64url');
-    await this.storeRefreshToken(
-      refresh,
-      userId,
-      issuedAt,
-      user.tokenVersion ?? 0,
-    );
+    await this.storeRefreshToken(refresh, userId, issuedAt, user.tokenVersion ?? 0);
 
     const activeUser = await this.userModel
       .findOne({ _id: user._id, isActive: { $ne: false } })
       .select('tokenVersion')
       .exec();
-    if (
-      !activeUser ||
-      (activeUser.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)
-    ) {
-      await this.refreshTokenModel
-        .deleteOne({ tokenHash: this.hashRefreshToken(refresh) })
-        .exec();
+    if (!activeUser || (activeUser.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+      await this.refreshTokenModel.deleteOne({ tokenHash: this.hashRefreshToken(refresh) }).exec();
       throw new UnauthorizedException('Session is no longer active');
     }
 
@@ -419,9 +368,7 @@ export class AuthService {
   }
 
   private hashRefreshToken(token: string): string {
-    return createHmac('sha256', this.getHmacSecret())
-      .update(token)
-      .digest('hex');
+    return createHmac('sha256', this.getHmacSecret()).update(token).digest('hex');
   }
 
   private hashResetCode(code: string, secret: string): string {
@@ -448,30 +395,18 @@ export class AuthService {
     const apiKey = this.configService.get<string>('RESEND_API_KEY')?.trim();
     const from = this.configService.get<string>('AUTH_EMAIL_FROM')?.trim();
     const endpointValue =
-      this.configService.get<string>('AUTH_EMAIL_API_URL')?.trim() ||
-      'https://api.resend.com/emails';
+      this.configService.get<string>('AUTH_EMAIL_API_URL')?.trim() || 'https://api.resend.com/emails';
 
     let endpoint: URL;
     try {
       endpoint = new URL(endpointValue);
     } catch {
-      throw new ServiceUnavailableException(
-        'Password reset email is not configured',
-      );
+      throw new ServiceUnavailableException('Password reset email is not configured');
     }
 
-    const localHttp = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(
-      endpoint.hostname,
-    );
-    if (
-      !apiKey ||
-      !from ||
-      (endpoint.protocol !== 'https:' &&
-        !(endpoint.protocol === 'http:' && localHttp))
-    ) {
-      throw new ServiceUnavailableException(
-        'Password reset email is not configured',
-      );
+    const localHttp = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(endpoint.hostname);
+    if (!apiKey || !from || (endpoint.protocol !== 'https:' && !(endpoint.protocol === 'http:' && localHttp))) {
+      throw new ServiceUnavailableException('Password reset email is not configured');
     }
 
     return { apiKey, from, endpoint };

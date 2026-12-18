@@ -12,11 +12,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import {
-  DELIVERY_METHODS,
-  PAYMENT_METHODS,
-  PRODUCT_AVAILABILITIES,
-} from '../constants/catalog.constants';
+import { DELIVERY_METHODS, PAYMENT_METHODS, PRODUCT_AVAILABILITIES } from '../constants/catalog.constants';
 
 export class CreateProductDto {
   @Type(() => Number)

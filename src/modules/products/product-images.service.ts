@@ -1,28 +1,17 @@
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { FilterQuery, Model } from 'mongoose';
-import {
-  getCloudinaryProductPhotoUrl,
-  uploadCloudinaryProductPhoto,
-} from './cloudinary-product-photos';
+import { getCloudinaryProductPhotoUrl, uploadCloudinaryProductPhoto } from './cloudinary-product-photos';
 import {
   getProductUploadDirectory,
   MAX_PRODUCT_IMAGES,
   MAX_PRODUCT_IMAGE_SIZE_BYTES,
 } from './constants/catalog.constants';
 import { CatalogIdsService } from './catalog-ids.service';
-import {
-  getLocalProductPhoto,
-  type StoredMediaFile,
-} from './local-product-photos';
+import { getLocalProductPhoto, type StoredMediaFile } from './local-product-photos';
 import { Product, ProductImage } from './schemas/product.schema';
 
 export interface UploadedProductImage {
@@ -45,17 +34,9 @@ const IMAGE_LIMIT_ERROR = `Для оголошення можна додати �
 
 function detectImageType(buffer: Buffer): PreparedImage['contentType'] | null {
   const isPng =
-    buffer.length >= 8 &&
-    buffer
-      .subarray(0, 8)
-      .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
   if (isPng) return 'image/png';
-  if (
-    buffer.length >= 3 &&
-    buffer[0] === 0xff &&
-    buffer[1] === 0xd8 &&
-    buffer[2] === 0xff
-  ) {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return 'image/jpeg';
   }
   return null;
@@ -78,14 +59,10 @@ export class ProductImagesService {
       throw new BadRequestException('advert must be a positive integer.');
     }
     if (files.length === 0 || files.length > MAX_PRODUCT_IMAGES) {
-      throw new BadRequestException(
-        `Додайте від 1 до ${MAX_PRODUCT_IMAGES} фото оголошення.`,
-      );
+      throw new BadRequestException(`Додайте від 1 до ${MAX_PRODUCT_IMAGES} фото оголошення.`);
     }
 
-    const product = await this.productModel
-      .findOne({ id: advertId, ownerUserId, status: 'active' })
-      .exec();
+    const product = await this.productModel.findOne({ id: advertId, ownerUserId, status: 'active' }).exec();
     if (!product) throw new NotFoundException('Оголошення не знайдено.');
     const existingImages = product.images ?? [];
     if (existingImages.length + files.length > MAX_PRODUCT_IMAGES) {
@@ -108,10 +85,7 @@ export class ProductImagesService {
         const storageName = `${randomUUID()}${extension}`;
         let cloudinaryUrl: string | undefined;
         if (useCloudinary) {
-          const stored = await uploadCloudinaryProductPhoto(
-            storageName,
-            file.buffer,
-          );
+          const stored = await uploadCloudinaryProductPhoto(storageName, file.buffer);
           cloudinaryUrl = stored.url;
           rollback.push(stored.remove);
         } else {
@@ -137,10 +111,7 @@ export class ProductImagesService {
             $expr: {
               $lte: [
                 {
-                  $add: [
-                    { $size: { $ifNull: ['$images', []] } },
-                    images.length,
-                  ],
+                  $add: [{ $size: { $ifNull: ['$images', []] } }, images.length],
                 },
                 MAX_PRODUCT_IMAGES,
               ],
@@ -164,15 +135,10 @@ export class ProductImagesService {
       return { data: images.map(({ id, url }) => ({ id, url })) };
     } catch (error) {
       await Promise.allSettled(rollback.map((remove) => remove()));
-      if (
-        error instanceof BadRequestException ||
-        error instanceof NotFoundException
-      ) {
+      if (error instanceof BadRequestException || error instanceof NotFoundException) {
         throw error;
       }
-      throw new InternalServerErrorException(
-        'Не вдалося зберегти фото оголошення.',
-      );
+      throw new InternalServerErrorException('Не вдалося зберегти фото оголошення.');
     }
   }
 
@@ -205,14 +171,8 @@ export class ProductImagesService {
 
   private validateUploadedImage(file: UploadedProductImage): PreparedImage {
     const buffer = file.buffer;
-    if (
-      !buffer ||
-      buffer.length === 0 ||
-      buffer.length > MAX_PRODUCT_IMAGE_SIZE_BYTES
-    ) {
-      throw new BadRequestException(
-        'Фото має бути непорожнім і важити не більше 2 МБ.',
-      );
+    if (!buffer || buffer.length === 0 || buffer.length > MAX_PRODUCT_IMAGE_SIZE_BYTES) {
+      throw new BadRequestException('Фото має бути непорожнім і важити не більше 2 МБ.');
     }
     const detectedType = detectImageType(buffer);
     if (
@@ -221,9 +181,7 @@ export class ProductImagesService {
       !Number.isSafeInteger(file.size) ||
       file.size !== buffer.length
     ) {
-      throw new BadRequestException(
-        'Завантажте коректне фото у форматі JPG або PNG.',
-      );
+      throw new BadRequestException('Завантажте коректне фото у форматі JPG або PNG.');
     }
     return { buffer, contentType: detectedType };
   }

@@ -1,9 +1,5 @@
 import { escapeRegExp } from '../../common/escape-regexp';
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model } from 'mongoose';
 import {
@@ -28,10 +24,7 @@ const MAX_PAGE = 10_000;
 
 type ProductOrdering = (typeof PRODUCT_ORDERINGS)[number];
 
-const ORDERING_FIELDS: Record<
-  ProductOrdering,
-  { createdAt?: 1 | -1; price?: 1 | -1 }
-> = {
+const ORDERING_FIELDS: Record<ProductOrdering, { createdAt?: 1 | -1; price?: 1 | -1 }> = {
   '-created_at': { createdAt: -1 },
   created_at: { createdAt: 1 },
   price: { price: 1 },
@@ -111,10 +104,7 @@ export class ProductsService {
     private readonly idsService: CatalogIdsService,
   ) {}
 
-  async create(
-    createProductDto: CreateProductDto,
-    ownerUserId: string,
-  ): Promise<ProductApiRecord> {
+  async create(createProductDto: CreateProductDto, ownerUserId: string): Promise<ProductApiRecord> {
     const data = this.normalizeAdvertFields(createProductDto);
     await this.categoriesService.assertCategoryExists(data.category);
     const owner = await this.idsService.getOrCreateSellerId(ownerUserId);
@@ -130,35 +120,22 @@ export class ProductsService {
     return this.toApiProduct(product);
   }
 
-  async findAll(
-    query: ProductsQueryDto,
-    requestUrl: string,
-  ): Promise<ProductPageResponse> {
+  async findAll(query: ProductsQueryDto, requestUrl: string): Promise<ProductPageResponse> {
     return this.listProducts(query, requestUrl);
   }
 
-  async findMine(
-    query: ProductsQueryDto,
-    requestUrl: string,
-    ownerUserId: string,
-  ): Promise<ProductPageResponse> {
+  async findMine(query: ProductsQueryDto, requestUrl: string, ownerUserId: string): Promise<ProductPageResponse> {
     return this.listProducts(query, requestUrl, ownerUserId);
   }
 
   async findOne(id: number): Promise<ProductApiRecord> {
     this.assertPositiveId(id, 'advert');
-    const product = await this.productModel
-      .findOne({ id, status: 'active' })
-      .exec();
+    const product = await this.productModel.findOne({ id, status: 'active' }).exec();
     if (!product) throw new NotFoundException('Оголошення не знайдено.');
     return this.toApiProduct(product);
   }
 
-  async update(
-    id: number,
-    updateProductDto: UpdateProductDto,
-    ownerUserId: string,
-  ): Promise<ProductApiRecord> {
+  async update(id: number, updateProductDto: UpdateProductDto, ownerUserId: string): Promise<ProductApiRecord> {
     this.assertPositiveId(id, 'advert');
     const existing = await this.findOwnedProduct(id, ownerUserId);
     const mergedFields: AdvertFields = {
@@ -169,16 +146,11 @@ export class ProductsService {
       unit: updateProductDto.unit ?? existing.unit,
       availability: updateProductDto.availability ?? existing.availability,
       location: updateProductDto.location ?? existing.location,
-      delivery_methods:
-        updateProductDto.delivery_methods ?? existing.delivery_methods,
-      delivery_comment:
-        updateProductDto.delivery_comment ?? existing.delivery_comment,
-      payment_methods:
-        updateProductDto.payment_methods ?? existing.payment_methods,
-      payment_card:
-        updateProductDto.payment_card ?? existing.payment_card ?? '',
-      payment_comment:
-        updateProductDto.payment_comment ?? existing.payment_comment,
+      delivery_methods: updateProductDto.delivery_methods ?? existing.delivery_methods,
+      delivery_comment: updateProductDto.delivery_comment ?? existing.delivery_comment,
+      payment_methods: updateProductDto.payment_methods ?? existing.payment_methods,
+      payment_card: updateProductDto.payment_card ?? existing.payment_card ?? '',
+      payment_comment: updateProductDto.payment_comment ?? existing.payment_comment,
     };
     const data = this.normalizeAdvertFields(mergedFields);
     await this.categoriesService.assertCategoryExists(data.category);
@@ -194,17 +166,10 @@ export class ProductsService {
     return this.toApiProduct(updated);
   }
 
-  async remove(
-    id: number,
-    ownerUserId: string,
-  ): Promise<{ id: number; deleted: true }> {
+  async remove(id: number, ownerUserId: string): Promise<{ id: number; deleted: true }> {
     this.assertPositiveId(id, 'advert');
     const product = await this.productModel
-      .findOneAndUpdate(
-        { id, ownerUserId, status: { $ne: 'deleted' } },
-        { $set: { status: 'deleted' } },
-        { new: true },
-      )
+      .findOneAndUpdate({ id, ownerUserId, status: { $ne: 'deleted' } }, { $set: { status: 'deleted' } }, { new: true })
       .select('id')
       .exec();
     if (!product) throw new NotFoundException('Оголошення не знайдено.');
@@ -221,9 +186,7 @@ export class ProductsService {
       availability: string;
     }>
   > {
-    const validIds = [
-      ...new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0)),
-    ];
+    const validIds = [...new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0))];
     if (validIds.length === 0) return Promise.resolve([]);
     return this.productModel
       .find({
@@ -233,12 +196,7 @@ export class ProductsService {
       })
       .exec()
       .then((products) => {
-        const productsById = new Map(
-          products.map((product) => [
-            readPositiveNumericId(product.id),
-            product,
-          ]),
-        );
+        const productsById = new Map(products.map((product) => [readPositiveNumericId(product.id), product]));
         return validIds.flatMap((id) => {
           const product = productsById.get(id);
           if (!product) return [];
@@ -265,10 +223,8 @@ export class ProductsService {
     const parsed = this.parseProductQuery(query);
     const conditions: FilterQuery<Product>[] = [{ status: 'active' }];
     if (ownerUserId) conditions.push({ ownerUserId });
-    if (parsed.ownerId !== undefined)
-      conditions.push({ owner: parsed.ownerId });
-    if (parsed.availability)
-      conditions.push({ availability: parsed.availability });
+    if (parsed.ownerId !== undefined) conditions.push({ owner: parsed.ownerId });
+    if (parsed.availability) conditions.push({ availability: parsed.availability });
     if (parsed.location) {
       conditions.push({
         location: new RegExp(`^${escapeRegExp(parsed.location)}$`, 'i'),
@@ -281,9 +237,7 @@ export class ProductsService {
       });
     }
     if (parsed.categoryId !== undefined) {
-      const categoryIds = await this.categoriesService.getDescendantCategoryIds(
-        parsed.categoryId,
-      );
+      const categoryIds = await this.categoriesService.getDescendantCategoryIds(parsed.categoryId);
       conditions.push({ category: { $in: categoryIds } });
     }
     if (parsed.minPrice !== undefined || parsed.maxPrice !== undefined) {
@@ -296,63 +250,38 @@ export class ProductsService {
     const filter: FilterQuery<Product> = { $and: conditions };
     const skip = (parsed.page - 1) * parsed.pageSize;
     const [products, count] = await Promise.all([
-      this.productModel
-        .find(filter)
-        .sort(ORDERING_FIELDS[parsed.ordering])
-        .skip(skip)
-        .limit(parsed.pageSize)
-        .exec(),
+      this.productModel.find(filter).sort(ORDERING_FIELDS[parsed.ordering]).skip(skip).limit(parsed.pageSize).exec(),
       this.productModel.countDocuments(filter).exec(),
     ]);
 
     return {
       count,
-      next:
-        parsed.page * parsed.pageSize < count
-          ? this.pageUrl(requestUrl, parsed.page + 1)
-          : null,
-      previous:
-        parsed.page > 1 && count > 0
-          ? this.pageUrl(requestUrl, parsed.page - 1)
-          : null,
+      next: parsed.page * parsed.pageSize < count ? this.pageUrl(requestUrl, parsed.page + 1) : null,
+      previous: parsed.page > 1 && count > 0 ? this.pageUrl(requestUrl, parsed.page - 1) : null,
       results: products.map((product) => this.toApiProduct(product)),
     };
   }
 
   private parseProductQuery(query: ProductsQueryDto): ParsedProductQuery {
     const page = this.parsePositiveInteger(query.page, DEFAULT_PAGE, 'page');
-    const pageSize = this.parsePositiveInteger(
-      query.page_size,
-      DEFAULT_PAGE_SIZE,
-      'page_size',
-    );
+    const pageSize = this.parsePositiveInteger(query.page_size, DEFAULT_PAGE_SIZE, 'page_size');
     if (page > MAX_PAGE) {
-      throw new BadRequestException(
-        `page must not be greater than ${MAX_PAGE}.`,
-      );
+      throw new BadRequestException(`page must not be greater than ${MAX_PAGE}.`);
     }
     if (pageSize > MAX_PAGE_SIZE) {
-      throw new BadRequestException(
-        `page_size must not be greater than ${MAX_PAGE_SIZE}.`,
-      );
+      throw new BadRequestException(`page_size must not be greater than ${MAX_PAGE_SIZE}.`);
     }
 
     const minPrice = this.parsePriceFilter(query.min_price, 'min_price');
     const maxPrice = this.parsePriceFilter(query.max_price, 'max_price');
-    if (
-      minPrice !== undefined &&
-      maxPrice !== undefined &&
-      minPrice > maxPrice
-    ) {
+    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
       throw new BadRequestException('min_price must not exceed max_price.');
     }
 
     const availability = query.availability;
     if (
       availability !== undefined &&
-      !PRODUCT_AVAILABILITIES.includes(
-        availability as (typeof PRODUCT_AVAILABILITIES)[number],
-      )
+      !PRODUCT_AVAILABILITIES.includes(availability as (typeof PRODUCT_AVAILABILITIES)[number])
     ) {
       throw new BadRequestException('availability must be available or order.');
     }
@@ -366,14 +295,8 @@ export class ProductsService {
       page,
       pageSize,
       search: query.search?.trim() || undefined,
-      categoryId:
-        query.category === undefined
-          ? undefined
-          : this.parsePositiveInteger(query.category, 0, 'category'),
-      ownerId:
-        query.owner === undefined
-          ? undefined
-          : this.parsePositiveInteger(query.owner, 0, 'owner'),
+      categoryId: query.category === undefined ? undefined : this.parsePositiveInteger(query.category, 0, 'category'),
+      ownerId: query.owner === undefined ? undefined : this.parsePositiveInteger(query.owner, 0, 'owner'),
       location: query.location?.trim() || undefined,
       availability: availability as ParsedProductQuery['availability'],
       minPrice,
@@ -382,33 +305,22 @@ export class ProductsService {
     };
   }
 
-  private parsePositiveInteger(
-    raw: string | undefined,
-    fallback: number,
-    fieldName: string,
-  ): number {
+  private parsePositiveInteger(raw: string | undefined, fallback: number, fieldName: string): number {
     if (raw === undefined) return fallback;
     if (!/^[1-9]\d*$/.test(raw)) {
       throw new BadRequestException(`${fieldName} must be a positive integer.`);
     }
     const value = Number(raw);
     if (!Number.isSafeInteger(value)) {
-      throw new BadRequestException(
-        `${fieldName} is outside the supported range.`,
-      );
+      throw new BadRequestException(`${fieldName} is outside the supported range.`);
     }
     return value;
   }
 
-  private parsePriceFilter(
-    raw: string | undefined,
-    fieldName: string,
-  ): number | undefined {
+  private parsePriceFilter(raw: string | undefined, fieldName: string): number | undefined {
     if (raw === undefined) return undefined;
     if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(raw)) {
-      throw new BadRequestException(
-        `${fieldName} must be a non-negative price.`,
-      );
+      throw new BadRequestException(`${fieldName} must be a non-negative price.`);
     }
     const value = Number(raw);
     if (!Number.isFinite(value)) {
@@ -458,9 +370,7 @@ export class ProductsService {
     }
     const priceText = String(fields.price).trim().replace(',', '.');
     if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(priceText)) {
-      throw new BadRequestException(
-        'Введіть коректну ціну з точністю до копійок.',
-      );
+      throw new BadRequestException('Введіть коректну ціну з точністю до копійок.');
     }
     const rawPrice = Number(priceText);
     if (!Number.isFinite(rawPrice) || rawPrice <= 0) {
@@ -468,19 +378,12 @@ export class ProductsService {
     }
 
     const availability = fields.availability;
-    if (
-      !PRODUCT_AVAILABILITIES.includes(
-        availability as (typeof PRODUCT_AVAILABILITIES)[number],
-      )
-    ) {
+    if (!PRODUCT_AVAILABILITIES.includes(availability as (typeof PRODUCT_AVAILABILITIES)[number])) {
       throw new BadRequestException('Оберіть наявність товару.');
     }
-    const location =
-      typeof fields.location === 'string' ? fields.location.trim() : '';
+    const location = typeof fields.location === 'string' ? fields.location.trim() : '';
     if (!location || location.length > 100) {
-      throw new BadRequestException(
-        'Оберіть коректне місце розташування товару.',
-      );
+      throw new BadRequestException('Оберіть коректне місце розташування товару.');
     }
 
     const deliveryMethods = this.normalizeMethods(
@@ -517,11 +420,7 @@ export class ProductsService {
     };
   }
 
-  private normalizeMethods(
-    values: string[],
-    allowed: readonly string[],
-    errorMessage: string,
-  ): string[] {
+  private normalizeMethods(values: string[], allowed: readonly string[], errorMessage: string): string[] {
     if (!Array.isArray(values)) throw new BadRequestException(errorMessage);
     const normalized = [...new Set(values)];
     if (normalized.some((value) => !allowed.includes(value))) {
@@ -533,17 +432,12 @@ export class ProductsService {
   private normalizeComment(value: string | undefined): string {
     const normalized = value?.trim() ?? '';
     if (normalized.length > 256) {
-      throw new BadRequestException(
-        'Коментар не повинен перевищувати 256 символів.',
-      );
+      throw new BadRequestException('Коментар не повинен перевищувати 256 символів.');
     }
     return normalized;
   }
 
-  private async findOwnedProduct(
-    id: number,
-    ownerUserId: string,
-  ): Promise<Product> {
+  private async findOwnedProduct(id: number, ownerUserId: string): Promise<Product> {
     const product = await this.productModel
       .findOne({ id, ownerUserId, status: { $ne: 'deleted' } })
       .select('+payment_card')

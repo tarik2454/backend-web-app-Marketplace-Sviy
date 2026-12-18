@@ -67,9 +67,7 @@ export class CatalogCategoriesService implements OnModuleInit {
     if (!CATEGORY_SEEDS.some((category) => category.id === categoryId)) {
       throw new BadRequestException('Оберіть категорію з каталогу.');
     }
-    const categoryExists = await this.categoryModel
-      .exists({ id: categoryId })
-      .exec();
+    const categoryExists = await this.categoryModel.exists({ id: categoryId }).exec();
     if (!categoryExists) {
       throw new BadRequestException('Оберіть категорію з каталогу.');
     }
@@ -77,11 +75,7 @@ export class CatalogCategoriesService implements OnModuleInit {
 
   async getDescendantCategoryIds(categoryId: number): Promise<number[]> {
     const categories = await this.findSeededCategories();
-    if (
-      !categories.some(
-        (category) => readPositiveNumericId(category.id) === categoryId,
-      )
-    ) {
+    if (!categories.some((category) => readPositiveNumericId(category.id) === categoryId)) {
       return [];
     }
 

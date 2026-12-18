@@ -45,10 +45,7 @@ describe('marketplace HTTP contracts', () => {
 
   beforeAll(async () => {
     const uri = process.env.MONGODB_TEST_URI;
-    if (!uri)
-      throw new Error(
-        'Provide MONGODB_TEST_URI for the isolated integration database',
-      );
+    if (!uri) throw new Error('Provide MONGODB_TEST_URI for the isolated integration database');
     const base = new URL(uri);
     databaseName = 'sviy_test_' + randomUUID().replaceAll('-', '');
     base.pathname = '/' + databaseName;
@@ -70,15 +67,12 @@ describe('marketplace HTTP contracts', () => {
     mail.listen(0, '127.0.0.1');
     await once(mail, 'listening');
     uploads = await mkdtemp(join(tmpdir(), 'sviy-photos-'));
+    process.env.CLOUDINARY_URL = '';
     process.env.CATALOG_UPLOAD_DIR = uploads;
     process.env.RESEND_API_KEY = 'test-fixture';
     process.env.AUTH_EMAIL_FROM = 'test@example.test';
-    process.env.AUTH_EMAIL_API_URL =
-      'http://127.0.0.1:' + (mail.address() as AddressInfo).port;
-    const { AppModule } =
-      jest.requireActual<typeof import('../src/app.module')>(
-        '../src/app.module',
-      );
+    process.env.AUTH_EMAIL_API_URL = 'http://127.0.0.1:' + (mail.address() as AddressInfo).port;
+    const { AppModule } = jest.requireActual<typeof import('../src/app.module')>('../src/app.module');
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -88,10 +82,7 @@ describe('marketplace HTTP contracts', () => {
   });
 
   afterAll(async () => {
-    if (mail)
-      await new Promise<void>((resolve, reject) =>
-        mail.close((err) => (err ? reject(err) : resolve())),
-      );
+    if (mail) await new Promise<void>((resolve, reject) => mail.close((err) => (err ? reject(err) : resolve())));
     if (!app) return;
     try {
       const connection = app.get<Connection>(getConnectionToken());
@@ -113,9 +104,7 @@ describe('marketplace HTTP contracts', () => {
     });
     expect(signup.status).toBeGreaterThanOrEqual(200);
     expect(signup.status).toBeLessThan(300);
-    const login = await api
-      .post('/api/account/user/login/')
-      .send({ email, password });
+    const login = await api.post('/api/account/user/login/').send({ email, password });
     expect(json<Session>(login).access).toEqual(expect.any(String));
     return {
       access: String(json<Session>(login).access),
@@ -130,17 +119,11 @@ describe('marketplace HTTP contracts', () => {
       .patch('/api/account/user/update_me/')
       .auth(user.access, { type: 'bearer' })
       .send({ full_name: 'Оновлений Профіль' });
-    expect(json<{ full_name: string }>(updated).full_name).toBe(
-      'Оновлений Профіль',
-    );
-    const rotated = await api
-      .post('/api/account/user/refresh/')
-      .send({ refresh: user.refresh });
+    expect(json<{ full_name: string }>(updated).full_name).toBe('Оновлений Профіль');
+    const rotated = await api.post('/api/account/user/refresh/').send({ refresh: user.refresh });
     expect(json<Session>(rotated).refresh).toEqual(expect.any(String));
     expect(json<Session>(rotated).refresh).not.toBe(user.refresh);
-    const logout = await api
-      .post('/api/account/user/logout/')
-      .send({ refresh: json<Session>(rotated).refresh });
+    const logout = await api.post('/api/account/user/logout/').send({ refresh: json<Session>(rotated).refresh });
     expect([200, 201, 204]).toContain(logout.status);
     await api
       .post('/api/account/user/refresh/')
@@ -163,40 +146,25 @@ describe('marketplace HTTP contracts', () => {
       ),
     );
     expect(results.map(({ status }) => status).sort()).toEqual([200, 401]);
-    const acceptedPassword =
-      passwords[results.findIndex((r) => r.status === 200)];
-    await api
-      .post('/api/account/user/login/')
-      .send({ email, password: acceptedPassword })
-      .expect(201);
+    const acceptedPassword = passwords[results.findIndex((r) => r.status === 200)];
+    await api.post('/api/account/user/login/').send({ email, password: acceptedPassword }).expect(201);
   });
 
   it('resets the password with the emailed one-time code and invalidates the old session', async () => {
     const email = 'recovery@example.test';
     const original = await account(email);
     const api = request(app.getHttpServer());
-    const sent = await api
-      .post('/api/account/user/reset_password/')
-      .send({ email });
+    const sent = await api.post('/api/account/user/reset_password/').send({ email });
     expect([200, 201, 202, 204]).toContain(sent.status);
     const code = messages.get(email)?.match(/\b\d{8}\b/)?.[0];
     expect(code).toBeDefined();
     const confirmation = { email, code, password: 'ChangedPassword123' };
-    const reset = await api
-      .post('/api/account/user/reset_password_confirm/')
-      .send(confirmation);
+    const reset = await api.post('/api/account/user/reset_password_confirm/').send(confirmation);
     expect([200, 201, 204]).toContain(reset.status);
-    const used = await api
-      .post('/api/account/user/reset_password_confirm/')
-      .send(confirmation);
+    const used = await api.post('/api/account/user/reset_password_confirm/').send(confirmation);
     expect(used.status).toBeGreaterThanOrEqual(400);
-    await api
-      .post('/api/account/user/refresh/')
-      .send({ refresh: original.refresh })
-      .expect(401);
-    const login = await api
-      .post('/api/account/user/login/')
-      .send({ email, password: confirmation.password });
+    await api.post('/api/account/user/refresh/').send({ refresh: original.refresh }).expect(401);
+    const login = await api.post('/api/account/user/login/').send({ email, password: confirmation.password });
     expect(json<Session>(login).access).toEqual(expect.any(String));
   });
 
@@ -211,8 +179,7 @@ describe('marketplace HTTP contracts', () => {
     expectCategoryTree(categoryTree);
 
     let category = categoryTree[0];
-    while (category.sub_categories.length)
-      category = category.sub_categories[0];
+    while (category.sub_categories.length) category = category.sub_categories[0];
 
     const advertFields = {
       category: category.id,
@@ -237,6 +204,11 @@ describe('marketplace HTTP contracts', () => {
       .expect(201);
     const advertId = json<{ id: number }>(advert).id;
     expect(advertId).toEqual(expect.any(Number));
+    await api
+      .patch(`/api/catalog/adverts/${advertId}/`)
+      .auth(buyer.access, { type: 'bearer' })
+      .send({ name: 'Updated honey' })
+      .expect(404);
     const photo = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWP4v0ARK2IYWhIA+s1wAa0iREYAAAAASUVORK5CYII=',
       'base64',
@@ -252,11 +224,15 @@ describe('marketplace HTTP contracts', () => {
       return upload;
     };
 
+    await api
+      .post('/api/catalog/images/multiple_create/')
+      .auth(seller.access, { type: 'bearer' })
+      .field('advert', String(advertId))
+      .attach('files', Buffer.from('not an image'), 'invalid.png')
+      .expect(400);
     await uploadPhotos(6).expect(400);
     const upload = await uploadPhotos(5).expect(201);
-    const { data: images } = json<{ data: { id: number; url: string }[] }>(
-      upload,
-    );
+    const { data: images } = json<{ data: { id: number; url: string }[] }>(upload);
     expect(images).toHaveLength(5);
     for (const { id, url } of images) {
       expect(Number.isSafeInteger(id)).toBe(true);
@@ -270,9 +246,7 @@ describe('marketplace HTTP contracts', () => {
       price: 12.5,
       images,
     };
-    const savedAdvert = await api
-      .get(`/api/catalog/adverts/${advertId}/`)
-      .expect(200);
+    const savedAdvert = await api.get(`/api/catalog/adverts/${advertId}/`).expect(200);
     expect(json<unknown>(savedAdvert)).toMatchObject(expectedAdvert);
 
     const [image] = images;
@@ -298,11 +272,7 @@ describe('marketplace HTTP contracts', () => {
     };
     const key = randomUUID();
     const checkout = () =>
-      api
-        .post('/api/orders/')
-        .auth(buyer.access, { type: 'bearer' })
-        .set('Idempotency-Key', key)
-        .send(order);
+      api.post('/api/orders/').auth(buyer.access, { type: 'bearer' }).set('Idempotency-Key', key).send(order);
     const [first, retry] = await Promise.all([checkout(), checkout()]);
     expect([200, 201]).toContain(first.status);
     expect(json<Order>(retry).id).toEqual(json<Order>(first).id);
@@ -313,17 +283,16 @@ describe('marketplace HTTP contracts', () => {
       .set('Idempotency-Key', key)
       .send({ ...order, comment: 'different body' });
     expect(conflict.status).toBe(409);
-    const purchases = await api
-      .get('/api/orders/mine/')
-      .auth(buyer.access, { type: 'bearer' })
-      .expect(200);
+    const purchases = await api.get('/api/orders/mine/').auth(buyer.access, { type: 'bearer' }).expect(200);
     expect(rows<Order>(purchases)).toHaveLength(1);
-    const sales = await api
-      .get('/api/orders/selling/')
-      .auth(seller.access, { type: 'bearer' })
-      .expect(200);
+    const sales = await api.get('/api/orders/selling/').auth(seller.access, { type: 'bearer' }).expect(200);
     const [sale] = rows<Order>(sales);
     expect(sale.items).toHaveLength(1);
+    await api
+      .patch(`/api/orders/${sale.id}/status/`)
+      .auth(buyer.access, { type: 'bearer' })
+      .send({ status: 'inprogress' })
+      .expect(404);
     for (const status of ['inprogress', 'fulfilled']) {
       const changed = await api
         .patch('/api/orders/' + sale.id + '/status/')
@@ -331,10 +300,7 @@ describe('marketplace HTTP contracts', () => {
         .send({ status });
       expect(json<{ status: string }>(changed).status).toBe(status);
     }
-    const guest = await api
-      .post('/api/orders/')
-      .set('Idempotency-Key', randomUUID())
-      .send(order);
+    const guest = await api.post('/api/orders/').set('Idempotency-Key', randomUUID()).send(order);
     expect([200, 201]).toContain(guest.status);
     const guestPurchase = await api.get('/api/orders/mine/');
     expect(guestPurchase.status).toBe(401);
@@ -344,10 +310,7 @@ describe('marketplace HTTP contracts', () => {
       .set('Idempotency-Key', randomUUID())
       .send(order);
     const cancelPath = '/api/orders/' + json<Order>(newOrder).id + '/cancel/';
-    const cancel = await api
-      .post(cancelPath)
-      .auth(buyer.access, { type: 'bearer' })
-      .send({});
+    const cancel = await api.post(cancelPath).auth(buyer.access, { type: 'bearer' }).send({});
     expect([200, 201, 204]).toContain(cancel.status);
     const purchase = rows<Order>(purchases)[0];
     const review = await api
@@ -364,18 +327,13 @@ describe('marketplace HTTP contracts', () => {
       .get('/api/reviews/mine/?direction=received')
       .auth(seller.access, { type: 'bearer' })
       .expect(200);
-    expect(rows<{ id: string }>(received)[0].id).toBe(
-      json<{ id: string }>(review).id,
-    );
+    expect(rows<{ id: string }>(received)[0].id).toBe(json<{ id: string }>(review).id);
     const removed = await api
       .delete('/api/reviews/' + json<{ id: string }>(review).id + '/')
       .auth(buyer.access, { type: 'bearer' });
     expect([200, 204]).toContain(removed.status);
 
-    await api
-      .post('/api/account/user/disable_me/')
-      .auth(seller.access, { type: 'bearer' })
-      .expect(201);
+    await api.post('/api/account/user/disable_me/').auth(seller.access, { type: 'bearer' }).expect(201);
     await api
       .post('/api/orders/')
       .auth(buyer.access, { type: 'bearer' })
@@ -396,9 +354,6 @@ describe('marketplace HTTP contracts', () => {
         text: 'Хочу розмістити рекламу',
       })
       .expect(201);
-    await api
-      .post('/api/marketing/inquiries/')
-      .send({ email: 'incorrect' })
-      .expect(400);
+    await api.post('/api/marketing/inquiries/').send({ email: 'incorrect' }).expect(400);
   });
 });

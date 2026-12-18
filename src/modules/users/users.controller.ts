@@ -1,14 +1,5 @@
 import { requireRequestUserId } from '../auth/request-user-id';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Request as NestRequest,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Request as NestRequest } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -45,11 +36,7 @@ export class UsersController {
   }
 
   @Patch(':id')
-  async update(
-    @Param('id') id: string,
-    @Body() updateUserDto: UpdateUserDto,
-    @NestRequest() request: Request,
-  ) {
+  async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto, @NestRequest() request: Request) {
     await this.usersService.assertCanManage(requireRequestUserId(request), id);
     return this.usersService.update(id, updateUserDto);
   }

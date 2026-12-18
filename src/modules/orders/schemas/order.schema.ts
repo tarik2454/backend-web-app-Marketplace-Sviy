@@ -62,8 +62,7 @@ export class CustomerSnapshot {
   phone?: string;
 }
 
-export const CustomerSnapshotSchema =
-  SchemaFactory.createForClass(CustomerSnapshot);
+export const CustomerSnapshotSchema = SchemaFactory.createForClass(CustomerSnapshot);
 
 @Schema({ _id: false })
 export class DeliverySnapshot {
@@ -92,8 +91,7 @@ export class DeliverySnapshot {
   floor?: string;
 }
 
-export const DeliverySnapshotSchema =
-  SchemaFactory.createForClass(DeliverySnapshot);
+export const DeliverySnapshotSchema = SchemaFactory.createForClass(DeliverySnapshot);
 
 @Schema({ collection: 'orders', versionKey: false, timestamps: true })
 export class Order {

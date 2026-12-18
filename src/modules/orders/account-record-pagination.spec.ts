@@ -12,8 +12,7 @@ describe('account record pagination', () => {
     expect(result).toEqual({
       count: 21,
       next: '?page=3&page_size=10&search=vegetables&ordering=-total&status=new',
-      previous:
-        '?page=1&page_size=10&search=vegetables&ordering=-total&status=new',
+      previous: '?page=1&page_size=10&search=vegetables&ordering=-total&status=new',
       results: [{ id: 'record-2' }],
     });
   });

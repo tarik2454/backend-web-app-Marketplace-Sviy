@@ -28,8 +28,6 @@ export class GoogleAuthTransaction extends Document {
   expiresAt!: Date;
 }
 
-export const GoogleAuthTransactionSchema = SchemaFactory.createForClass(
-  GoogleAuthTransaction,
-);
+export const GoogleAuthTransactionSchema = SchemaFactory.createForClass(GoogleAuthTransaction);
 
 GoogleAuthTransactionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

@@ -71,11 +71,7 @@ describe('OrdersService account records and checkout', () => {
       countDocuments: jest.fn().mockReturnValue(query(1)),
       find,
     } as unknown as Model<Order>;
-    const service = new OrdersService(
-      orderModel,
-      {} as Model<User>,
-      {} as ProductsService,
-    );
+    const service = new OrdersService(orderModel, {} as Model<User>, {} as ProductsService);
 
     const result = await service.findSales(sellerA, {
       page: 1,
@@ -87,12 +83,8 @@ describe('OrdersService account records and checkout', () => {
     expect(result.results).toHaveLength(1);
     expect(result.results[0].id).toBe(`${order._id.toString()}~${sellerA}`);
     expect(result.results[0].total).toBe(50);
-    expect(result.results[0].items.map((item) => item.name)).toEqual([
-      'Seller A product',
-    ]);
-    expect(JSON.stringify(result.results[0])).not.toContain(
-      'Seller B private product',
-    );
+    expect(result.results[0].items.map((item) => item.name)).toEqual(['Seller A product']);
+    expect(JSON.stringify(result.results[0])).not.toContain('Seller B private product');
     expect(find).toHaveBeenCalledWith({
       'sellerOrders.sellerId': sellerA,
     });
@@ -114,25 +106,16 @@ describe('OrdersService account records and checkout', () => {
       findOne,
       findOneAndUpdate,
     } as unknown as Model<Order>;
-    const service = new OrdersService(
-      orderModel,
-      {} as Model<User>,
-      {} as ProductsService,
-    );
+    const service = new OrdersService(orderModel, {} as Model<User>, {} as ProductsService);
 
-    const result = await service.cancelPurchase(
-      order.buyerId.toString(),
-      order._id.toString(),
-    );
+    const result = await service.cancelPurchase(order.buyerId.toString(), order._id.toString());
 
     expect(result).toEqual({ id: order._id.toString(), status: 'canceled' });
     const [filter, update] = findOneAndUpdate.mock.calls[0] as [
       Record<string, unknown>,
       { $set: Record<string, unknown> },
     ];
-    expect((filter.buyerId as Types.ObjectId).toString()).toBe(
-      order.buyerId.toString(),
-    );
+    expect((filter.buyerId as Types.ObjectId).toString()).toBe(order.buyerId.toString());
     expect(update.$set['sellerOrders.$[].status']).toBe('canceled');
   });
 
@@ -146,15 +129,12 @@ describe('OrdersService account records and checkout', () => {
       findOne,
       findOneAndUpdate,
     } as unknown as Model<Order>;
-    const service = new OrdersService(
-      orderModel,
-      {} as Model<User>,
-      {} as ProductsService,
-    );
+    const service = new OrdersService(orderModel, {} as Model<User>, {} as ProductsService);
 
-    await expect(
-      service.updateSaleStatus(sellerA, saleRecordId, 'inprogress'),
-    ).resolves.toEqual({ id: saleRecordId, status: 'inprogress' });
+    await expect(service.updateSaleStatus(sellerA, saleRecordId, 'inprogress')).resolves.toEqual({
+      id: saleRecordId,
+      status: 'inprogress',
+    });
     const [filter, update] = findOneAndUpdate.mock.calls[0] as [
       Record<string, unknown>,
       { $set: Record<string, unknown> },
@@ -165,11 +145,7 @@ describe('OrdersService account records and checkout', () => {
     expect(update.$set['sellerOrders.$.status']).toBe('inprogress');
 
     await expect(
-      service.updateSaleStatus(
-        order.sellerOrders[1].sellerId,
-        saleRecordId,
-        'fulfilled',
-      ),
+      service.updateSaleStatus(order.sellerOrders[1].sellerId, saleRecordId, 'fulfilled'),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(findOne).toHaveBeenCalledTimes(1);
   });
@@ -180,17 +156,10 @@ describe('OrdersService account records and checkout', () => {
       findOne: jest.fn().mockReturnValue(query(null)),
       findOneAndUpdate,
     } as unknown as Model<Order>;
-    const service = new OrdersService(
-      orderModel,
-      {} as Model<User>,
-      {} as ProductsService,
-    );
+    const service = new OrdersService(orderModel, {} as Model<User>, {} as ProductsService);
 
     await expect(
-      service.cancelPurchase(
-        new Types.ObjectId().toString(),
-        new Types.ObjectId().toString(),
-      ),
+      service.cancelPurchase(new Types.ObjectId().toString(), new Types.ObjectId().toString()),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(findOneAndUpdate).not.toHaveBeenCalled();
   });
@@ -216,11 +185,7 @@ describe('OrdersService account records and checkout', () => {
     const userQuery = {
       select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
-      exec: jest
-        .fn()
-        .mockResolvedValue([
-          { _id: new Types.ObjectId(sellerId), name: 'Seller' },
-        ]),
+      exec: jest.fn().mockResolvedValue([{ _id: new Types.ObjectId(sellerId), name: 'Seller' }]),
     };
     const userModel = {
       find: jest.fn().mockReturnValue(userQuery),
@@ -237,11 +202,7 @@ describe('OrdersService account records and checkout', () => {
     const productsService = {
       findOrderableByIds,
     } as unknown as ProductsService;
-    const service = new OrdersService(
-      FakeOrderModel as unknown as Model<Order>,
-      userModel,
-      productsService,
-    );
+    const service = new OrdersService(FakeOrderModel as unknown as Model<Order>, userModel, productsService);
     const dto = {
       items: [{ product_id: 11, quantity: 2 }],
       customer: { name: 'Buyer', location: 'Lviv' },
@@ -263,8 +224,8 @@ describe('OrdersService account records and checkout', () => {
         }
       ).items[0].unitPrice,
     ).toBe(42);
-    await expect(
-      service.create({ ...dto, comment: 'changed' }, 'retry-key-001'),
-    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.create({ ...dto, comment: 'changed' }, 'retry-key-001')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 });

@@ -1,8 +1,5 @@
 import { IsDefined, IsIn, IsString } from 'class-validator';
-import {
-  SELLER_ORDER_STATUSES,
-  type SellerOrderStatus,
-} from '../constants/order-status.constants';
+import { SELLER_ORDER_STATUSES, type SellerOrderStatus } from '../constants/order-status.constants';
 
 export class UpdateOrderStatusDto {
   @IsDefined()

@@ -29,20 +29,13 @@ export function createAccountRecordsPage<T>(
 ): AccountRecordsPage<T> {
   return {
     count,
-    next:
-      page * pageSize < count
-        ? createPageLink(page + 1, pageSize, query)
-        : null,
+    next: page * pageSize < count ? createPageLink(page + 1, pageSize, query) : null,
     previous: page > 1 ? createPageLink(page - 1, pageSize, query) : null,
     results,
   };
 }
 
-function createPageLink(
-  page: number,
-  pageSize: number,
-  query: AccountRecordsPageQuery,
-): string {
+function createPageLink(page: number, pageSize: number, query: AccountRecordsPageQuery): string {
   const params = new URLSearchParams({
     page: String(page),
     page_size: String(pageSize),

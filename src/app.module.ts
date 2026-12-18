@@ -27,11 +27,7 @@ import { validateEnvironment } from './config/validate';
     LoggerModule.forRoot({
       pinoHttp: {
         level: 'info',
-        redact: [
-          'req.headers.authorization',
-          'req.headers.cookie',
-          'res.headers["set-cookie"]',
-        ],
+        redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
       },
     }),
 
