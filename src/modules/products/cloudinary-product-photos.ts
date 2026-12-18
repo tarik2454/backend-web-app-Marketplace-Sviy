@@ -6,24 +6,13 @@ function getPublicId(fileName: string): string {
   return `${CLOUDINARY_PRODUCT_FOLDER}/${basename(fileName, extname(fileName))}`;
 }
 
-export function getCloudinaryProductPhotoUrl(
-  fileName: string,
-  storedUrl: string,
-): URL | undefined {
+export function getCloudinaryProductPhotoUrl(fileName: string, storedUrl: string): URL | undefined {
   const url = URL.parse(storedUrl);
-  if (
-    url?.origin !== 'https://res.cloudinary.com' ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  ) {
+  if (url?.origin !== 'https://res.cloudinary.com' || url.username || url.password || url.search || url.hash) {
     return;
   }
 
-  const match = /^\/([\w-]+)\/image\/upload\/(?:v\d+\/)?(.+)$/.exec(
-    url.pathname,
-  );
+  const match = /^\/([\w-]+)\/image\/upload\/(?:v\d+\/)?(.+)$/.exec(url.pathname);
   const cloudName = cloudinary.config().cloud_name;
   if (!match || (cloudName && match[1] !== cloudName)) return;
   if (match[2] !== `${getPublicId(fileName)}${extname(fileName)}`) return;

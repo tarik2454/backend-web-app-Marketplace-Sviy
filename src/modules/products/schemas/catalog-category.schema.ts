@@ -15,5 +15,4 @@ export class CatalogCategory {
   sortOrder!: number;
 }
 
-export const CatalogCategorySchema =
-  SchemaFactory.createForClass(CatalogCategory);
+export const CatalogCategorySchema = SchemaFactory.createForClass(CatalogCategory);

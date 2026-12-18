@@ -16,11 +16,7 @@ import { User } from '../users/schemas/user.schema';
 import { AuthService } from './auth.service';
 import { GoogleAuthCompleteDto } from './dto/google-auth-complete.dto';
 import { GoogleAuthTransaction } from './schemas/google-auth-transaction.schema';
-import {
-  GoogleAuthorizationMode,
-  GoogleOidcClient,
-  VerifiedGoogleIdentity,
-} from './google-oidc.client';
+import { GoogleAuthorizationMode, GoogleOidcClient, VerifiedGoogleIdentity } from './google-oidc.client';
 
 const GOOGLE_TRANSACTION_TTL_MS = 10 * 60 * 1000;
 const GOOGLE_PASSWORD_HASH_ROUNDS = 12;
@@ -46,23 +42,14 @@ export class GoogleAuthService {
     return this.startAuthorization('login');
   }
 
-  async startLink(
-    userId: string,
-    currentPassword: string,
-  ): Promise<{ authorizationUrl: string; transaction: string }> {
-    const target = await this.authService.verifyCurrentPasswordForLink(
-      userId,
-      currentPassword,
-    );
+  async startLink(userId: string, currentPassword: string): Promise<{ authorizationUrl: string; transaction: string }> {
+    const target = await this.authService.verifyCurrentPasswordForLink(userId, currentPassword);
     return this.startAuthorization('link', target);
   }
 
   async complete(
     dto: GoogleAuthCompleteDto,
-  ): Promise<
-    | { mode: 'login'; access: string; refresh: string }
-    | { mode: 'link' }
-  > {
+  ): Promise<{ mode: 'login'; access: string; refresh: string } | { mode: 'link' }> {
     const transactionHash = this.hashSecret(dto.transaction);
     const stateHash = this.hashSecret(dto.state);
     const transaction = await this.transactionModel
@@ -71,15 +58,11 @@ export class GoogleAuthService {
         stateHash,
         expiresAt: { $gt: new Date() },
       })
-      .select(
-        '+stateHash +pkceCodeVerifier +nonce +userId +tokenVersion',
-      )
+      .select('+stateHash +pkceCodeVerifier +nonce +userId +tokenVersion')
       .exec();
 
     if (!transaction) {
-      throw new UnauthorizedException(
-        'Invalid or expired Google sign-in transaction',
-      );
+      throw new UnauthorizedException('Invalid or expired Google sign-in transaction');
     }
 
     const identity = await this.oidcClient.exchangeAuthorizationCode({
@@ -96,9 +79,7 @@ export class GoogleAuthService {
     }
 
     const user = await this.findOrCreateGoogleUser(identity);
-    const session = await this.authService.createGoogleLoginSession(
-      user._id.toString(),
-    );
+    const session = await this.authService.createGoogleLoginSession(user._id.toString());
 
     return {
       mode: 'login',
@@ -111,9 +92,7 @@ export class GoogleAuthService {
     mode: GoogleAuthorizationMode,
     target?: LinkTarget,
   ): Promise<{ authorizationUrl: string; transaction: string }> {
-    const authorization = await this.oidcClient.createAuthorizationRequest(
-      mode,
-    );
+    const authorization = await this.oidcClient.createAuthorizationRequest(mode);
     const transaction = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + GOOGLE_TRANSACTION_TTL_MS);
 
@@ -138,9 +117,7 @@ export class GoogleAuthService {
     };
   }
 
-  private async findOrCreateGoogleUser(
-    identity: VerifiedGoogleIdentity,
-  ): Promise<User> {
+  private async findOrCreateGoogleUser(identity: VerifiedGoogleIdentity): Promise<User> {
     const email = identity.email.trim().toLowerCase();
     const linkedUser = await this.userModel
       .findOne({
@@ -153,9 +130,7 @@ export class GoogleAuthService {
       return linkedUser;
     }
 
-    const emailUser = await this.userModel
-      .findOne({ email })
-      .exec();
+    const emailUser = await this.userModel.findOne({ email }).exec();
     if (emailUser) {
       this.assertAccountActive(emailUser);
       throw new ConflictException(
@@ -163,10 +138,7 @@ export class GoogleAuthService {
       );
     }
 
-    const fullName =
-      identity.name?.trim().slice(0, 120) ||
-      email.split('@')[0] ||
-      'Google user';
+    const fullName = identity.name?.trim().slice(0, 120) || email.split('@')[0] || 'Google user';
     const generatedPassword = randomBytes(48).toString('base64url');
 
     try {
@@ -174,10 +146,7 @@ export class GoogleAuthService {
         name: fullName,
         full_name: fullName,
         email,
-        password: await bcrypt.hash(
-          generatedPassword,
-          GOOGLE_PASSWORD_HASH_ROUNDS,
-        ),
+        password: await bcrypt.hash(generatedPassword, GOOGLE_PASSWORD_HASH_ROUNDS),
         role: 'user',
         isActive: true,
         tokenVersion: 0,
@@ -198,9 +167,7 @@ export class GoogleAuthService {
         return racedIdentity;
       }
 
-      const racedEmail = await this.userModel
-        .findOne({ email })
-        .exec();
+      const racedEmail = await this.userModel.findOne({ email }).exec();
       if (racedEmail) {
         this.assertAccountActive(racedEmail);
         throw new ConflictException(
@@ -208,9 +175,7 @@ export class GoogleAuthService {
         );
       }
 
-      throw new ConflictException(
-        'This Google account is already linked to another profile',
-      );
+      throw new ConflictException('This Google account is already linked to another profile');
     }
   }
 
@@ -221,9 +186,7 @@ export class GoogleAuthService {
     const userId = transaction.userId?.toString();
     const tokenVersion = transaction.tokenVersion;
     if (!userId || typeof tokenVersion !== 'number') {
-      throw new UnauthorizedException(
-        'Invalid or expired Google sign-in transaction',
-      );
+      throw new UnauthorizedException('Invalid or expired Google sign-in transaction');
     }
 
     const linkedUser = await this.userModel
@@ -234,9 +197,7 @@ export class GoogleAuthService {
       .exec();
     if (linkedUser) {
       if (linkedUser._id.toString() !== userId) {
-        throw new ConflictException(
-          'This Google account is already linked to another profile',
-        );
+        throw new ConflictException('This Google account is already linked to another profile');
       }
       this.assertLinkTargetCurrent(linkedUser, userId, tokenVersion);
       return { mode: 'link' };
@@ -245,10 +206,7 @@ export class GoogleAuthService {
     const versionCondition =
       tokenVersion === 0
         ? {
-            $or: [
-              { tokenVersion: 0 },
-              { tokenVersion: { $exists: false } },
-            ],
+            $or: [{ tokenVersion: 0 }, { tokenVersion: { $exists: false } }],
           }
         : { tokenVersion };
 
@@ -282,14 +240,8 @@ export class GoogleAuthService {
     }
 
     const currentTarget = await this.userModel.findById(userId).exec();
-    if (
-      !currentTarget ||
-      currentTarget.isActive === false ||
-      (currentTarget.tokenVersion ?? 0) !== tokenVersion
-    ) {
-      throw new UnauthorizedException(
-        'The account changed during Google linking. Please start again.',
-      );
+    if (!currentTarget || currentTarget.isActive === false || (currentTarget.tokenVersion ?? 0) !== tokenVersion) {
+      throw new UnauthorizedException('The account changed during Google linking. Please start again.');
     }
 
     const racedIdentity = await this.userModel
@@ -300,29 +252,19 @@ export class GoogleAuthService {
       .exec();
     if (racedIdentity?._id.toString() === userId) return { mode: 'link' };
     if (racedIdentity) {
-      throw new ConflictException(
-        'This Google account is already linked to another profile',
-      );
+      throw new ConflictException('This Google account is already linked to another profile');
     }
 
-    throw new ConflictException(
-      'A Google account is already linked to this profile',
-    );
+    throw new ConflictException('A Google account is already linked to this profile');
   }
 
-  private assertLinkTargetCurrent(
-    user: User,
-    expectedUserId: string,
-    expectedTokenVersion: number,
-  ): void {
+  private assertLinkTargetCurrent(user: User, expectedUserId: string, expectedTokenVersion: number): void {
     if (
       user._id.toString() !== expectedUserId ||
       user.isActive === false ||
       (user.tokenVersion ?? 0) !== expectedTokenVersion
     ) {
-      throw new UnauthorizedException(
-        'The account changed during Google linking. Please start again.',
-      );
+      throw new UnauthorizedException('The account changed during Google linking. Please start again.');
     }
   }
 
@@ -332,12 +274,8 @@ export class GoogleAuthService {
     }
   }
 
-  private assertVerifiedGoogleIdentity(
-    identity: VerifiedGoogleIdentity,
-  ): void {
-    const issuer = this.configService
-      .get<string>('auth0.issuerUrl')
-      ?.trim();
+  private assertVerifiedGoogleIdentity(identity: VerifiedGoogleIdentity): void {
+    const issuer = this.configService.get<string>('auth0.issuerUrl')?.trim();
     if (
       !issuer ||
       identity.issuer !== new URL(issuer).href ||
@@ -353,9 +291,7 @@ export class GoogleAuthService {
   private hashSecret(value: string): string {
     const secret = this.configService.get<string>('jwt.secret');
     if (!secret) {
-      throw new ServiceUnavailableException(
-        'Authentication is not configured',
-      );
+      throw new ServiceUnavailableException('Authentication is not configured');
     }
 
     return createHmac('sha256', secret).update(value).digest('hex');

@@ -10,8 +10,5 @@ export const REVIEW_DIRECTION = {
   RECEIVED: 'received',
 } as const;
 
-export const REVIEW_DIRECTIONS = [
-  REVIEW_DIRECTION.WRITTEN,
-  REVIEW_DIRECTION.RECEIVED,
-] as const;
+export const REVIEW_DIRECTIONS = [REVIEW_DIRECTION.WRITTEN, REVIEW_DIRECTION.RECEIVED] as const;
 export type ReviewDirection = (typeof REVIEW_DIRECTIONS)[number];

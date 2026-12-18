@@ -21,8 +21,7 @@ export class PasswordResetToken extends Document {
   createdAt?: Date;
 }
 
-export const PasswordResetTokenSchema =
-  SchemaFactory.createForClass(PasswordResetToken);
+export const PasswordResetTokenSchema = SchemaFactory.createForClass(PasswordResetToken);
 
 PasswordResetTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 PasswordResetTokenSchema.index({ userId: 1 }, { unique: true });

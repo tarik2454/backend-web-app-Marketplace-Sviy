@@ -9,19 +9,10 @@ import { AuthService } from './auth.service';
 import { GoogleAuthService } from './google-auth.service';
 import { GoogleOidcClient } from './google-oidc.client';
 import { MongooseModule } from '@nestjs/mongoose';
-import {
-  RefreshToken,
-  RefreshTokenSchema,
-} from './schemas/refresh-token.schema';
-import {
-  PasswordResetToken,
-  PasswordResetTokenSchema,
-} from './schemas/password-reset-token.schema';
+import { RefreshToken, RefreshTokenSchema } from './schemas/refresh-token.schema';
+import { PasswordResetToken, PasswordResetTokenSchema } from './schemas/password-reset-token.schema';
 import { AuthGuard, OptionalAuthGuard } from './guards/auth.guard';
-import {
-  GoogleAuthTransaction,
-  GoogleAuthTransactionSchema,
-} from './schemas/google-auth-transaction.schema';
+import { GoogleAuthTransaction, GoogleAuthTransactionSchema } from './schemas/google-auth-transaction.schema';
 
 @Module({
   imports: [
@@ -46,13 +37,7 @@ import {
     }),
   ],
   controllers: [AuthController, AccountUserController],
-  providers: [
-    AuthService,
-    GoogleAuthService,
-    GoogleOidcClient,
-    AuthGuard,
-    OptionalAuthGuard,
-  ],
+  providers: [AuthService, GoogleAuthService, GoogleOidcClient, AuthGuard, OptionalAuthGuard],
   exports: [AuthService, AuthGuard, OptionalAuthGuard],
 })
 export class AuthModule {}

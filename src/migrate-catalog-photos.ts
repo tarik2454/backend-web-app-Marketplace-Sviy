@@ -4,10 +4,7 @@ import { createConnection } from 'mongoose';
 import { uploadCloudinaryProductPhoto } from './modules/products/cloudinary-product-photos';
 import { getDemoPhotoUrl } from './modules/products/constants/demo-images';
 import { getLocalProductPhoto } from './modules/products/local-product-photos';
-import {
-  Product,
-  ProductSchema,
-} from './modules/products/schemas/product.schema';
+import { Product, ProductSchema } from './modules/products/schemas/product.schema';
 
 const BATCH_SIZE = 8;
 
@@ -47,11 +44,7 @@ async function migrateCatalogPhotos() {
         files.set(photo.storageName, { path: file.path });
       }
     }
-    await Promise.all(
-      Array.from(files.values()).flatMap((file) =>
-        'path' in file ? [access(file.path)] : [],
-      ),
-    );
+    await Promise.all(Array.from(files.values()).flatMap((file) => ('path' in file ? [access(file.path)] : [])));
 
     const pending = Array.from(files.entries());
     let updatedProducts = 0;
@@ -61,14 +54,7 @@ async function migrateCatalogPhotos() {
         batch.map(async ([storageName, file]) => {
           const localUrl = `/media/${storageName}`;
           const url =
-            'url' in file
-              ? file.url
-              : (
-                  await uploadCloudinaryProductPhoto(
-                    storageName,
-                    await readFile(file.path),
-                  )
-                ).url;
+            'url' in file ? file.url : (await uploadCloudinaryProductPhoto(storageName, await readFile(file.path))).url;
           // Keep the relative URL available to deployed versions that predate this migration.
           const result = await products.updateMany(
             {
@@ -99,13 +85,9 @@ async function migrateCatalogPhotos() {
         if (result.status === 'rejected') throw result.reason;
         updatedProducts += result.value;
       }
-      console.log(
-        `Migrated ${Math.min(offset + BATCH_SIZE, pending.length)}/${pending.length} photo files`,
-      );
+      console.log(`Migrated ${Math.min(offset + BATCH_SIZE, pending.length)}/${pending.length} photo files`);
     }
-    console.log(
-      `Cloudinary migration completed: ${pending.length} files, ${updatedProducts} product updates`,
-    );
+    console.log(`Cloudinary migration completed: ${pending.length} files, ${updatedProducts} product updates`);
   } finally {
     await db.close();
   }
@@ -117,9 +99,7 @@ void migrateCatalogPhotos().catch((error: unknown) => {
     'Catalog photo migration failed',
     error instanceof Error ? error.name : '',
     typeof error === 'object' && error && 'code' in error ? error.code : '',
-    typeof error === 'object' && error && 'http_code' in error
-      ? error.http_code
-      : '',
+    typeof error === 'object' && error && 'http_code' in error ? error.http_code : '',
   );
   process.exitCode = 1;
 });

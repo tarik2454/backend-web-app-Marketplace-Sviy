@@ -9,5 +9,4 @@ export class CatalogCounter {
   value!: number;
 }
 
-export const CatalogCounterSchema =
-  SchemaFactory.createForClass(CatalogCounter);
+export const CatalogCounterSchema = SchemaFactory.createForClass(CatalogCounter);

@@ -1,14 +1,5 @@
-import {
-  IsIn,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-} from 'class-validator';
-import {
-  PRODUCT_AVAILABILITIES,
-  PRODUCT_ORDERINGS,
-} from '../constants/catalog.constants';
+import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { PRODUCT_AVAILABILITIES, PRODUCT_ORDERINGS } from '../constants/catalog.constants';
 
 const PRICE_FILTER_PATTERN = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
 const POSITIVE_INTEGER_PATTERN = /^[1-9]\d{0,7}$/;

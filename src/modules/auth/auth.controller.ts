@@ -1,11 +1,5 @@
 import { requireRequestUserId } from './request-user-id';
-import {
-  Body,
-  Controller,
-  Get,
-  Post,
-  Request as NestRequest,
-} from '@nestjs/common';
+import { Body, Controller, Get, Post, Request as NestRequest } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { CreateUserDto } from '../users/dto/create-user.dto';

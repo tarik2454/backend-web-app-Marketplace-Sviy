@@ -1,16 +1,5 @@
 import { requireRequestUserId } from '../auth/request-user-id';
-import {
-  Body,
-  Controller,
-  Get,
-  Headers,
-  Param,
-  Patch,
-  Post,
-  Query,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiSecurity } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { OptionalAuthGuard } from '../auth/guards/auth.guard';
@@ -40,10 +29,7 @@ export class OrdersController {
   @ApiBearerAuth()
   @Get('mine')
   findPurchases(@Req() request: Request, @Query() query: ListOrdersDto) {
-    return this.ordersService.findPurchases(
-      requireRequestUserId(request),
-      query,
-    );
+    return this.ordersService.findPurchases(requireRequestUserId(request), query);
   }
 
   @ApiBearerAuth()
@@ -55,23 +41,12 @@ export class OrdersController {
   @ApiBearerAuth()
   @Post(':id/cancel')
   cancelPurchase(@Req() request: Request, @Param('id') orderId: string) {
-    return this.ordersService.cancelPurchase(
-      requireRequestUserId(request),
-      orderId,
-    );
+    return this.ordersService.cancelPurchase(requireRequestUserId(request), orderId);
   }
 
   @ApiBearerAuth()
   @Patch(':id/status')
-  updateSaleStatus(
-    @Req() request: Request,
-    @Param('id') recordId: string,
-    @Body() dto: UpdateOrderStatusDto,
-  ) {
-    return this.ordersService.updateSaleStatus(
-      requireRequestUserId(request),
-      recordId,
-      dto.status,
-    );
+  updateSaleStatus(@Req() request: Request, @Param('id') recordId: string, @Body() dto: UpdateOrderStatusDto) {
+    return this.ordersService.updateSaleStatus(requireRequestUserId(request), recordId, dto.status);
   }
 }

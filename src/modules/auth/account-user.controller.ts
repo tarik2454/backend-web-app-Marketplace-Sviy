@@ -1,13 +1,5 @@
 import { requireRequestUserId } from './request-user-id';
-import {
-  Body,
-  Controller,
-  Get,
-  Patch,
-  Post,
-  Put,
-  Request as NestRequest,
-} from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Put, Request as NestRequest } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { CreateUserDto } from '../users/dto/create-user.dto';
@@ -40,14 +32,8 @@ export class AccountUserController {
 
   @ApiBearerAuth()
   @Post('google/link/start')
-  startGoogleLink(
-    @NestRequest() request: Request,
-    @Body() dto: GoogleLinkStartDto,
-  ) {
-    return this.googleAuthService.startLink(
-      requireRequestUserId(request),
-      dto.password,
-    );
+  startGoogleLink(@NestRequest() request: Request, @Body() dto: GoogleLinkStartDto) {
+    return this.googleAuthService.startLink(requireRequestUserId(request), dto.password);
   }
 
   @Public()
@@ -100,24 +86,14 @@ export class AccountUserController {
 
   @ApiBearerAuth()
   @Patch('update_me')
-  updateCurrentUser(
-    @NestRequest() request: Request,
-    @Body() updateData: UpdateUserDto,
-  ) {
-    return this.authService.updateCurrentUser(
-      requireRequestUserId(request),
-      updateData,
-    );
+  updateCurrentUser(@NestRequest() request: Request, @Body() updateData: UpdateUserDto) {
+    return this.authService.updateCurrentUser(requireRequestUserId(request), updateData);
   }
 
   @ApiBearerAuth()
   @Put('set_password_me')
   changePassword(@NestRequest() request: Request, @Body() dto: SetPasswordDto) {
-    return this.authService.changePassword(
-      requireRequestUserId(request),
-      dto.password,
-      dto.new_password,
-    );
+    return this.authService.changePassword(requireRequestUserId(request), dto.password, dto.new_password);
   }
 
   @ApiBearerAuth()

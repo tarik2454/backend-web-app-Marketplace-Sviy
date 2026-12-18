@@ -1,13 +1,5 @@
 import { requireRequestUserId } from '../auth/request-user-id';
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Post,
-  Req,
-  UploadedFiles,
-  UseInterceptors,
-} from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, Req, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConsumes } from '@nestjs/swagger';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
@@ -52,15 +44,8 @@ export class ProductImagesController {
         parts: MAX_PRODUCT_IMAGES + 1,
       },
       fileFilter: (_request, file, callback) => {
-        if (
-          !PRODUCT_IMAGE_CONTENT_TYPES.includes(
-            file.mimetype as (typeof PRODUCT_IMAGE_CONTENT_TYPES)[number],
-          )
-        ) {
-          callback(
-            new BadRequestException('Завантажте фото у форматі JPG або PNG.'),
-            false,
-          );
+        if (!PRODUCT_IMAGE_CONTENT_TYPES.includes(file.mimetype as (typeof PRODUCT_IMAGE_CONTENT_TYPES)[number])) {
+          callback(new BadRequestException('Завантажте фото у форматі JPG або PNG.'), false);
           return;
         }
         callback(null, true);
@@ -72,10 +57,6 @@ export class ProductImagesController {
     @Body() body: UploadProductImagesDto,
     @Req() request: Request,
   ) {
-    return this.productsService.addImages(
-      Number(body.advert),
-      requireRequestUserId(request),
-      files ?? [],
-    );
+    return this.productsService.addImages(Number(body.advert), requireRequestUserId(request), files ?? []);
   }
 }

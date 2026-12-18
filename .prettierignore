@@ -1,0 +1,5 @@
+# Generated dependency lockfile, build output and test coverage
+package-lock.json
+/dist/
+/build/
+/coverage/

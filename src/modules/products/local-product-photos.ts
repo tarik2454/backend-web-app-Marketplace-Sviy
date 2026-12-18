@@ -6,14 +6,8 @@ export interface StoredMediaFile {
   contentType: 'image/jpeg' | 'image/png';
 }
 
-export function getLocalProductPhoto(
-  fileName: string,
-): StoredMediaFile | undefined {
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png)$/.test(
-      fileName,
-    )
-  ) {
+export function getLocalProductPhoto(fileName: string): StoredMediaFile | undefined {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png)$/.test(fileName)) {
     return;
   }
 

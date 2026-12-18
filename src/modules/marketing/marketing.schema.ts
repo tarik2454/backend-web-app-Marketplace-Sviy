@@ -11,5 +11,4 @@ export class MarketingInquiry {
   @Prop({ required: true }) text!: string;
 }
 
-export const MarketingInquirySchema =
-  SchemaFactory.createForClass(MarketingInquiry);
+export const MarketingInquirySchema = SchemaFactory.createForClass(MarketingInquiry);

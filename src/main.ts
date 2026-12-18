@@ -12,10 +12,7 @@ async function bootstrap() {
   configureApp(app);
   const config = app.get(ConfigService);
   configureSwagger(app, config);
-  await app.listen(
-    config.getOrThrow<number>('PORT'),
-    config.get<string>('HOST') || '127.0.0.1',
-  );
+  await app.listen(config.getOrThrow<number>('PORT'), config.get<string>('HOST') || '127.0.0.1');
 }
 
 void bootstrap();

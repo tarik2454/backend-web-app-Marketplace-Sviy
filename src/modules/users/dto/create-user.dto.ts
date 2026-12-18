@@ -1,16 +1,5 @@
-import {
-  IsString,
-  IsEmail,
-  IsNotEmpty,
-  MinLength,
-  IsOptional,
-  MaxLength,
-  Matches,
-} from 'class-validator';
-import {
-  PASSWORD_LETTER_AND_DIGIT_PATTERN,
-  PASSWORD_MIN_LENGTH,
-} from '../password-policy';
+import { IsString, IsEmail, IsNotEmpty, MinLength, IsOptional, MaxLength, Matches } from 'class-validator';
+import { PASSWORD_LETTER_AND_DIGIT_PATTERN, PASSWORD_MIN_LENGTH } from '../password-policy';
 
 export class CreateUserDto {
   @IsOptional()

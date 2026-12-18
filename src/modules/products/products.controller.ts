@@ -1,16 +1,5 @@
 import { requireRequestUserId } from '../auth/request-user-id';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  ParseIntPipe,
-  Patch,
-  Post,
-  Query,
-  Req,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Public } from '../auth/public.decorator';
@@ -33,11 +22,7 @@ export class ProductsController {
   @ApiBearerAuth()
   @Get('mine')
   findMine(@Query() query: ProductsQueryDto, @Req() request: Request) {
-    return this.productsService.findMine(
-      query,
-      request.originalUrl,
-      requireRequestUserId(request),
-    );
+    return this.productsService.findMine(query, request.originalUrl, requireRequestUserId(request));
   }
 
   @Get(':id')
@@ -49,24 +34,13 @@ export class ProductsController {
   @ApiBearerAuth()
   @Post()
   create(@Body() createProductDto: CreateProductDto, @Req() request: Request) {
-    return this.productsService.create(
-      createProductDto,
-      requireRequestUserId(request),
-    );
+    return this.productsService.create(createProductDto, requireRequestUserId(request));
   }
 
   @ApiBearerAuth()
   @Patch(':id')
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() updateProductDto: UpdateProductDto,
-    @Req() request: Request,
-  ) {
-    return this.productsService.update(
-      id,
-      updateProductDto,
-      requireRequestUserId(request),
-    );
+  update(@Param('id', ParseIntPipe) id: number, @Body() updateProductDto: UpdateProductDto, @Req() request: Request) {
+    return this.productsService.update(id, updateProductDto, requireRequestUserId(request));
   }
 
   @ApiBearerAuth()
