@@ -11,6 +11,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Public } from '../auth/public.decorator';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -29,6 +30,7 @@ export class ProductsController {
     return this.productsService.findAll(query, request.originalUrl);
   }
 
+  @ApiBearerAuth()
   @Get('mine')
   findMine(@Query() query: ProductsQueryDto, @Req() request: Request) {
     return this.productsService.findMine(
@@ -44,6 +46,7 @@ export class ProductsController {
     return this.productsService.findOne(id);
   }
 
+  @ApiBearerAuth()
   @Post()
   create(@Body() createProductDto: CreateProductDto, @Req() request: Request) {
     return this.productsService.create(
@@ -52,6 +55,7 @@ export class ProductsController {
     );
   }
 
+  @ApiBearerAuth()
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
@@ -65,6 +69,7 @@ export class ProductsController {
     );
   }
 
+  @ApiBearerAuth()
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number, @Req() request: Request) {
     return this.productsService.remove(id, requireRequestUserId(request));

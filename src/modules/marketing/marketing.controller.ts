@@ -1,5 +1,6 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { ApiProperty } from '@nestjs/swagger';
 import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsEmail, IsString, Length, Matches, MaxLength } from 'class-validator';
 import type { Model } from 'mongoose';
@@ -13,16 +14,19 @@ function trimString({ value }: TransformFnParams): unknown {
 class CreateInquiryDto {
   @Transform(trimString)
   @IsEmail()
+  @ApiProperty({ format: 'email', maxLength: 254 })
   @MaxLength(254)
   email!: string;
 
   @Transform(trimString)
   @Matches(/^[+\d][\d ()-]{5,30}$/u)
+  @ApiProperty()
   phone!: string;
 
   @Transform(trimString)
   @IsString()
   @Length(1, 4000)
+  @ApiProperty({ minLength: 1, maxLength: 4000 })
   text!: string;
 }
 
