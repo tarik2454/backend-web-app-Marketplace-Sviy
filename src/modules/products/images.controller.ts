@@ -8,6 +8,7 @@ import {
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiConsumes } from '@nestjs/swagger';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
 import {
@@ -20,11 +21,28 @@ import { UploadProductImagesDto } from './dto/upload-product-images.dto';
 import { ProductImagesService } from './product-images.service';
 import type { UploadedProductImage } from './product-images.service';
 
+@ApiBearerAuth()
 @Controller('catalog/images')
 export class ProductImagesController {
   constructor(private readonly productsService: ProductImagesService) {}
 
   @Post('multiple_create')
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['advert', 'files'],
+      properties: {
+        advert: { type: 'string' },
+        files: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+          minItems: 1,
+          maxItems: MAX_PRODUCT_IMAGES,
+        },
+      },
+    },
+  })
   @UseInterceptors(
     FilesInterceptor('files', MAX_PRODUCT_IMAGES, {
       limits: {

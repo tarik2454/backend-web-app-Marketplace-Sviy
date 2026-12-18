@@ -13,7 +13,7 @@ import request from 'supertest';
 import { configureApp } from '../src/configure-app';
 
 type Session = { access: string; refresh: string };
-type Category = { id: number; sub_categories?: Category[] };
+type Category = { id: number; name: string; sub_categories: Category[] };
 type Order = { id: string; total: number; items: { id: string }[] };
 type Page<T> = { results: T[] };
 
@@ -24,6 +24,16 @@ function json<T>(response: { text: string }): T {
 function rows<T>(response: { text: string }): T[] {
   const result = json<T[] | Page<T>>(response);
   return Array.isArray(result) ? result : result.results;
+}
+
+function expectCategoryTree(categories: Category[]): void {
+  for (const category of categories) {
+    expect(Number.isSafeInteger(category.id)).toBe(true);
+    expect(category.id).toBeGreaterThan(0);
+    expect(category.name).toMatch(/\S/);
+    expect(Array.isArray(category.sub_categories)).toBe(true);
+    expectCategoryTree(category.sub_categories);
+  }
 }
 
 describe('marketplace HTTP contracts', () => {
@@ -195,20 +205,29 @@ describe('marketplace HTTP contracts', () => {
     const seller = await account('seller@example.test');
     const buyer = await account('buyer@example.test');
     const categories = await api.get('/api/catalog/category/').expect(200);
-    let category = rows<Category>(categories)[0];
-    while (category.sub_categories?.length)
+    const { results: categoryTree } = json<Page<Category>>(categories);
+    expect(Array.isArray(categoryTree)).toBe(true);
+    expect(categoryTree.length).toBeGreaterThan(0);
+    expectCategoryTree(categoryTree);
+
+    let category = categoryTree[0];
+    while (category.sub_categories.length)
       category = category.sub_categories[0];
+
+    const advertFields = {
+      category: category.id,
+      name: 'Фермерський мед',
+      descr: 'Квітковий мед з місцевої пасіки',
+      unit: 'kg',
+      availability: 'available',
+      location: 'Галицький',
+    };
     const advert = await api
       .post('/api/catalog/adverts/')
       .auth(seller.access, { type: 'bearer' })
       .send({
-        category: category.id,
-        name: 'Фермерський мед',
-        descr: 'Квітковий мед з місцевої пасіки',
+        ...advertFields,
         price: '12.50',
-        unit: 'kg',
-        availability: 'available',
-        location: 'Галицький',
         delivery_methods: ['pickup'],
         delivery_comment: '',
         payment_methods: ['cash'],
@@ -239,14 +258,24 @@ describe('marketplace HTTP contracts', () => {
       upload,
     );
     expect(images).toHaveLength(5);
+    for (const { id, url } of images) {
+      expect(Number.isSafeInteger(id)).toBe(true);
+      expect(id).toBeGreaterThan(0);
+      expect(url).toMatch(/^\/media\//);
+    }
     await uploadPhotos(1).expect(400);
+    const expectedAdvert = {
+      ...advertFields,
+      id: advertId,
+      price: 12.5,
+      images,
+    };
     const savedAdvert = await api
       .get(`/api/catalog/adverts/${advertId}/`)
       .expect(200);
-    expect(json<{ images: typeof images }>(savedAdvert).images).toEqual(images);
+    expect(json<unknown>(savedAdvert)).toMatchObject(expectedAdvert);
 
     const [image] = images;
-    expect(image.url).toMatch(/^\/media\//);
     const downloaded = await api.get(image.url).expect(200);
     expect(downloaded.headers['content-type']).toMatch(/image\/png/);
 
@@ -254,9 +283,12 @@ describe('marketplace HTTP contracts', () => {
       .get('/api/catalog/adverts/')
       .query({ search: 'мед', category: category.id })
       .expect(200);
-    expect(
-      rows<{ id: number }>(catalogue).map((item: { id: number }) => item.id),
-    ).toContain(json<{ id: number }>(advert).id);
+    expect(json<unknown>(catalogue)).toMatchObject({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [expectedAdvert],
+    });
     const order = {
       items: [{ product_id: json<{ id: number }>(advert).id, quantity: 2 }],
       customer: { name: 'Тест Покупець', location: 'Львів' },

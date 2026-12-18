@@ -11,6 +11,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiSecurity } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { OptionalAuthGuard } from '../auth/guards/auth.guard';
 import { Public } from '../auth/public.decorator';
@@ -25,6 +26,8 @@ export class OrdersController {
 
   @Post()
   @Public()
+  @ApiSecurity({})
+  @ApiBearerAuth()
   @UseGuards(OptionalAuthGuard)
   create(
     @Body() dto: CreateOrderDto,
@@ -34,6 +37,7 @@ export class OrdersController {
     return this.ordersService.create(dto, idempotencyKey, request.userId);
   }
 
+  @ApiBearerAuth()
   @Get('mine')
   findPurchases(@Req() request: Request, @Query() query: ListOrdersDto) {
     return this.ordersService.findPurchases(
@@ -42,11 +46,13 @@ export class OrdersController {
     );
   }
 
+  @ApiBearerAuth()
   @Get('selling')
   findSales(@Req() request: Request, @Query() query: ListOrdersDto) {
     return this.ordersService.findSales(requireRequestUserId(request), query);
   }
 
+  @ApiBearerAuth()
   @Post(':id/cancel')
   cancelPurchase(@Req() request: Request, @Param('id') orderId: string) {
     return this.ordersService.cancelPurchase(
@@ -55,6 +61,7 @@ export class OrdersController {
     );
   }
 
+  @ApiBearerAuth()
   @Patch(':id/status')
   updateSaleStatus(
     @Req() request: Request,
