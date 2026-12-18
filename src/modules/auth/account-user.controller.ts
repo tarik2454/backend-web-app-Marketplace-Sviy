@@ -15,7 +15,7 @@ import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { SetPasswordDto } from './dto/set-password.dto';
 import { GoogleAuthCompleteDto } from './dto/google-auth-complete.dto';
 import { GoogleLinkStartDto } from './dto/google-link-start.dto';
-import { Public } from './public.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 
 @Controller('account/user')
 export class AccountUserController {

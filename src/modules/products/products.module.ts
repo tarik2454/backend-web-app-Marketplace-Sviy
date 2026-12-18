@@ -7,8 +7,8 @@ import { CatalogCategory, CatalogCategorySchema } from './schemas/catalog-catego
 import { CatalogCounter, CatalogCounterSchema } from './schemas/catalog-counter.schema';
 import { CatalogSeller, CatalogSellerSchema } from './schemas/catalog-seller.schema';
 import { Product, ProductSchema } from './schemas/product.schema';
-import { ProductImagesController } from './images.controller';
-import { ProductMediaController } from './media.controller';
+import { ProductImagesController } from './product-images.controller';
+import { ProductMediaController } from './product-media.controller';
 import { ProductImagesService } from './product-images.service';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';

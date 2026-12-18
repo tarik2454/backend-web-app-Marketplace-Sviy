@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsEmail, IsString, Length, Matches, MaxLength } from 'class-validator';
 import type { Model } from 'mongoose';
-import { Public } from '../auth/public.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 import { MarketingInquiry } from './marketing.schema';
 
 function trimString({ value }: TransformFnParams): unknown {
