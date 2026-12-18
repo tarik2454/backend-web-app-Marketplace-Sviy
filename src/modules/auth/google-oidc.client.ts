@@ -189,11 +189,9 @@ export class GoogleOidcClient {
       }
 
       const client = await import('openid-client');
-      const configuration = await client.discovery(
-        issuerUrl,
-        clientId,
-        { client_secret: clientSecret },
-      );
+      const configuration = await client.discovery(issuerUrl, clientId, {
+        client_secret: clientSecret,
+      });
       client.enableNonRepudiationChecks(configuration);
 
       return {

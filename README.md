@@ -77,13 +77,18 @@ Demo photo credits include [Warenyky.jpg](https://commons.wikimedia.org/wiki/Fil
 
 ## Checks
 
+From a clean checkout, run `npm ci`, start the local MongoDB with `docker compose up -d mongo`, then run the same application checks as CI.
+
 ```sh
+npm run lint:check
 npm run build
 npm test -- --runInBand
 NODE_ENV=test MONGODB_TEST_URI=mongodb://127.0.0.1:27017/sviy_ci npm run test:e2e -- --runInBand
 ```
 
-The API integration tests use a randomly named MongoDB database and drop that test database when the suite finishes. They capture password recovery emails with a local HTTP server. Run `npm run lint` locally to apply ESLint fixes.
+The API integration tests use a randomly named MongoDB database and drop that test database when the suite finishes. They capture password recovery emails with a local HTTP server. Run `npm run lint` to apply ESLint fixes. A local development install sets up Husky. On commit it runs ESLint with Prettier on staged TypeScript and formats staged Markdown, JSON, YAML and JavaScript configuration files.
+
+When changing a catalog response, update the controller or DTO used to generate [OpenAPI](http://127.0.0.1:3001/docs/openapi.json) and the HTTP assertions in [the marketplace suite](test/marketplace.e2e-spec.ts). The suite exercises category trees, listing details and paginated catalog results.
 
 ## Project structure
 
@@ -118,6 +123,7 @@ curl -fsS https://backend-web-app-marketplace-sviy.vercel.app/api/catalog/catego
 
 ## Documentation and support
 
+- [Backend operations runbook](RUNBOOK.md)
 - [Authentication API](https://github.com/tarik2454/web-app-Marketplace-Sviy/blob/stage/docs/auth-api-contract.md)
 - [Account API](https://github.com/tarik2454/web-app-Marketplace-Sviy/blob/stage/docs/account-api-contract.md)
 - [Order API](https://github.com/tarik2454/web-app-Marketplace-Sviy/blob/stage/docs/order-api-contract.md)

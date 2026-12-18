@@ -125,10 +125,7 @@ export class UsersService {
   }
 
   async findAll(): Promise<SafeUser[]> {
-    const users = await this.userModel
-      .find()
-      .select('+auth0Subject')
-      .exec();
+    const users = await this.userModel.find().select('+auth0Subject').exec();
     return users.map((user) => this.buildSafeUser(user));
   }
 

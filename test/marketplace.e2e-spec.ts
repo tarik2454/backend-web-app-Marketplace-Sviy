@@ -70,6 +70,7 @@ describe('marketplace HTTP contracts', () => {
     mail.listen(0, '127.0.0.1');
     await once(mail, 'listening');
     uploads = await mkdtemp(join(tmpdir(), 'sviy-photos-'));
+    process.env.CLOUDINARY_URL = '';
     process.env.CATALOG_UPLOAD_DIR = uploads;
     process.env.RESEND_API_KEY = 'test-fixture';
     process.env.AUTH_EMAIL_FROM = 'test@example.test';
@@ -237,6 +238,11 @@ describe('marketplace HTTP contracts', () => {
       .expect(201);
     const advertId = json<{ id: number }>(advert).id;
     expect(advertId).toEqual(expect.any(Number));
+    await api
+      .patch(`/api/catalog/adverts/${advertId}/`)
+      .auth(buyer.access, { type: 'bearer' })
+      .send({ name: 'Updated honey' })
+      .expect(404);
     const photo = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWP4v0ARK2IYWhIA+s1wAa0iREYAAAAASUVORK5CYII=',
       'base64',
@@ -252,6 +258,12 @@ describe('marketplace HTTP contracts', () => {
       return upload;
     };
 
+    await api
+      .post('/api/catalog/images/multiple_create/')
+      .auth(seller.access, { type: 'bearer' })
+      .field('advert', String(advertId))
+      .attach('files', Buffer.from('not an image'), 'invalid.png')
+      .expect(400);
     await uploadPhotos(6).expect(400);
     const upload = await uploadPhotos(5).expect(201);
     const { data: images } = json<{ data: { id: number; url: string }[] }>(
@@ -324,6 +336,11 @@ describe('marketplace HTTP contracts', () => {
       .expect(200);
     const [sale] = rows<Order>(sales);
     expect(sale.items).toHaveLength(1);
+    await api
+      .patch(`/api/orders/${sale.id}/status/`)
+      .auth(buyer.access, { type: 'bearer' })
+      .send({ status: 'inprogress' })
+      .expect(404);
     for (const status of ['inprogress', 'fulfilled']) {
       const changed = await api
         .patch('/api/orders/' + sale.id + '/status/')

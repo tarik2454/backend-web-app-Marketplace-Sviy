@@ -60,8 +60,7 @@ export class GoogleAuthService {
   async complete(
     dto: GoogleAuthCompleteDto,
   ): Promise<
-    | { mode: 'login'; access: string; refresh: string }
-    | { mode: 'link' }
+    { mode: 'login'; access: string; refresh: string } | { mode: 'link' }
   > {
     const transactionHash = this.hashSecret(dto.transaction);
     const stateHash = this.hashSecret(dto.state);
@@ -71,9 +70,7 @@ export class GoogleAuthService {
         stateHash,
         expiresAt: { $gt: new Date() },
       })
-      .select(
-        '+stateHash +pkceCodeVerifier +nonce +userId +tokenVersion',
-      )
+      .select('+stateHash +pkceCodeVerifier +nonce +userId +tokenVersion')
       .exec();
 
     if (!transaction) {
@@ -111,9 +108,8 @@ export class GoogleAuthService {
     mode: GoogleAuthorizationMode,
     target?: LinkTarget,
   ): Promise<{ authorizationUrl: string; transaction: string }> {
-    const authorization = await this.oidcClient.createAuthorizationRequest(
-      mode,
-    );
+    const authorization =
+      await this.oidcClient.createAuthorizationRequest(mode);
     const transaction = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + GOOGLE_TRANSACTION_TTL_MS);
 
@@ -153,9 +149,7 @@ export class GoogleAuthService {
       return linkedUser;
     }
 
-    const emailUser = await this.userModel
-      .findOne({ email })
-      .exec();
+    const emailUser = await this.userModel.findOne({ email }).exec();
     if (emailUser) {
       this.assertAccountActive(emailUser);
       throw new ConflictException(
@@ -198,9 +192,7 @@ export class GoogleAuthService {
         return racedIdentity;
       }
 
-      const racedEmail = await this.userModel
-        .findOne({ email })
-        .exec();
+      const racedEmail = await this.userModel.findOne({ email }).exec();
       if (racedEmail) {
         this.assertAccountActive(racedEmail);
         throw new ConflictException(
@@ -245,10 +237,7 @@ export class GoogleAuthService {
     const versionCondition =
       tokenVersion === 0
         ? {
-            $or: [
-              { tokenVersion: 0 },
-              { tokenVersion: { $exists: false } },
-            ],
+            $or: [{ tokenVersion: 0 }, { tokenVersion: { $exists: false } }],
           }
         : { tokenVersion };
 
@@ -332,12 +321,8 @@ export class GoogleAuthService {
     }
   }
 
-  private assertVerifiedGoogleIdentity(
-    identity: VerifiedGoogleIdentity,
-  ): void {
-    const issuer = this.configService
-      .get<string>('auth0.issuerUrl')
-      ?.trim();
+  private assertVerifiedGoogleIdentity(identity: VerifiedGoogleIdentity): void {
+    const issuer = this.configService.get<string>('auth0.issuerUrl')?.trim();
     if (
       !issuer ||
       identity.issuer !== new URL(issuer).href ||
@@ -353,9 +338,7 @@ export class GoogleAuthService {
   private hashSecret(value: string): string {
     const secret = this.configService.get<string>('jwt.secret');
     if (!secret) {
-      throw new ServiceUnavailableException(
-        'Authentication is not configured',
-      );
+      throw new ServiceUnavailableException('Authentication is not configured');
     }
 
     return createHmac('sha256', secret).update(value).digest('hex');
