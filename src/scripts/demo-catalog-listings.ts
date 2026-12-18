@@ -1,6 +1,6 @@
-import { CATEGORY_SEEDS } from './modules/products/constants/catalog.constants';
-import { getDemoCover, getLegacyDemoCover } from './modules/products/constants/demo-images';
-import type { Product } from './modules/products/schemas/product.schema';
+import { CATEGORY_SEEDS } from '../modules/products/constants/catalog.constants';
+import { getDemoCover, getLegacyDemoCover } from '../modules/products/constants/demo-images';
+import type { Product } from '../modules/products/schemas/product.schema';
 
 const LISTINGS_PER_CATEGORY = 30;
 

@@ -3,12 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { hash } from 'bcrypt';
 import { createConnection, Types, type Model } from 'mongoose';
 import { generateDemoListings } from './demo-catalog-listings';
-import { CatalogIdsService } from './modules/products/catalog-ids.service';
-import { DEMO_GALLERIES, getDemoPhotoUrl } from './modules/products/constants/demo-images';
-import { CatalogCounter, CatalogCounterSchema } from './modules/products/schemas/catalog-counter.schema';
-import { CatalogSeller, CatalogSellerSchema } from './modules/products/schemas/catalog-seller.schema';
-import { Product, ProductImage, ProductSchema } from './modules/products/schemas/product.schema';
-import { User, UserSchema } from './modules/users/schemas/user.schema';
+import { CatalogIdsService } from '../modules/products/catalog-ids.service';
+import { DEMO_GALLERIES, getDemoPhotoUrl } from '../modules/products/constants/demo-images';
+import { CatalogCounter, CatalogCounterSchema } from '../modules/products/schemas/catalog-counter.schema';
+import { CatalogSeller, CatalogSellerSchema } from '../modules/products/schemas/catalog-seller.schema';
+import { Product, ProductImage, ProductSchema } from '../modules/products/schemas/product.schema';
+import { User, UserSchema } from '../modules/users/schemas/user.schema';
 
 // Fixed Mongo IDs identify only these fixtures. Public IDs come from the API counters.
 const sellerId = 'c0bf378ad134cfb7d7309f01';

@@ -42,7 +42,7 @@ function createPageLink(page: number, pageSize: number, query: AccountRecordsPag
   });
   for (const key of ['search', 'ordering', 'status', 'direction'] as const) {
     const value = query[key]?.trim();
-    if (value && value !== 'all') params.set(key, value);
+    if (value && (value !== 'all' || key === 'search')) params.set(key, value);
   }
   return `?${params.toString()}`;
 }

@@ -1,16 +1,15 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
+import { isObjectIdString } from '../../../database/is-object-id-string';
 import { UsersService } from '../../users/users.service';
-import { IS_PUBLIC_KEY } from '../public.decorator';
+import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator';
 import { Reflector } from '@nestjs/core';
 
 interface JwtPayload {
   userId?: unknown;
   tokenVersion?: unknown;
 }
-
-const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 
 async function authenticate(
   request: Request,
@@ -37,8 +36,7 @@ async function authenticate(
   const userId = payload.userId;
   const tokenVersion = payload.tokenVersion ?? 0;
   if (
-    typeof userId !== 'string' ||
-    !OBJECT_ID_PATTERN.test(userId) ||
+    !isObjectIdString(userId) ||
     typeof tokenVersion !== 'number' ||
     !Number.isInteger(tokenVersion) ||
     tokenVersion < 0

@@ -2,8 +2,8 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
-import { configureApp } from './configure-app';
-import { configureSwagger } from './configure-swagger';
+import { configureApp } from './bootstrap/configure-app';
+import { configureSwagger } from './bootstrap/configure-swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });

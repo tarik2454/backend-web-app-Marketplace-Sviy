@@ -1,4 +1,4 @@
-import { escapeRegExp } from '../../common/escape-regexp';
+import { escapeRegExp } from '../../common/utils/escape-regexp';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model } from 'mongoose';
@@ -24,11 +24,11 @@ const MAX_PAGE = 10_000;
 
 type ProductOrdering = (typeof PRODUCT_ORDERINGS)[number];
 
-const ORDERING_FIELDS: Record<ProductOrdering, { createdAt?: 1 | -1; price?: 1 | -1 }> = {
-  '-created_at': { createdAt: -1 },
-  created_at: { createdAt: 1 },
-  price: { price: 1 },
-  '-price': { price: -1 },
+const ORDERING_FIELDS: Record<ProductOrdering, { id: 1 | -1; createdAt?: 1 | -1; price?: 1 | -1 }> = {
+  '-created_at': { createdAt: -1, id: -1 },
+  created_at: { createdAt: 1, id: 1 },
+  price: { price: 1, id: 1 },
+  '-price': { price: -1, id: -1 },
 } as const;
 
 interface AdvertFields {

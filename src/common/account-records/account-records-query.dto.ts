@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class AccountRecordsQueryDto {
   @IsOptional()
@@ -19,9 +19,4 @@ export class AccountRecordsQueryDto {
   @IsString()
   @MaxLength(120)
   search?: string;
-
-  @IsOptional()
-  @IsString()
-  @IsIn(['created_at', '-created_at', 'number', '-number', 'total', '-total'])
-  ordering?: string;
 }

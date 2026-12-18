@@ -10,7 +10,7 @@ import { getConnectionToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import type { Connection } from 'mongoose';
 import request from 'supertest';
-import { configureApp } from '../src/configure-app';
+import { configureApp } from '../src/bootstrap/configure-app';
 
 type Session = { access: string; refresh: string };
 type Category = { id: number; name: string; sub_categories: Category[] };
@@ -168,6 +168,50 @@ describe('marketplace HTTP contracts', () => {
     expect(json<Session>(login).access).toEqual(expect.any(String));
   });
 
+  it('paginates equally priced listings in stable advert ID order', async () => {
+    const api = request(app.getHttpServer());
+    const seller = await account('page-order@example.test');
+    const ids: number[] = [];
+    for (const name of ['Page order A', 'Page order B']) {
+      const listing = await api
+        .post('/api/catalog/adverts/')
+        .auth(seller.access, { type: 'bearer' })
+        .send({
+          name,
+          category: 1001,
+          descr: 'Page order fixture',
+          price: '10',
+          availability: 'available',
+          location: 'Львів',
+          delivery_methods: ['pickup'],
+          payment_methods: ['cash'],
+        })
+        .expect(201);
+      ids.push(json<{ id: number }>(listing).id);
+    }
+
+    for (const [index, expectedId] of ids.reverse().entries()) {
+      const page = await api
+        .get('/api/catalog/adverts/')
+        .query({ search: 'Page order', ordering: '-price', page_size: 1, page: index + 1 })
+        .expect(200);
+      expect(rows<{ id: number }>(page).map((item) => item.id)).toEqual([expectedId]);
+    }
+  });
+
+  it('accepts review date sorting and rejects order-only fields', async () => {
+    const viewer = await account('review-ordering@example.test');
+    const list = (ordering: string) =>
+      request(app.getHttpServer())
+        .get('/api/reviews/mine/')
+        .auth(viewer.access, { type: 'bearer' })
+        .query({ ordering });
+    await list('created_at').expect(200);
+    await list('-created_at').expect(200);
+    await list('total').expect(400);
+    await list('-number').expect(400);
+  });
+
   it('limits advert photos to five, serves the uploaded photos, and fulfils the order once', async () => {
     const api = request(app.getHttpServer());
     const seller = await account('seller@example.test');
@@ -288,6 +332,12 @@ describe('marketplace HTTP contracts', () => {
     const sales = await api.get('/api/orders/selling/').auth(seller.access, { type: 'bearer' }).expect(200);
     const [sale] = rows<Order>(sales);
     expect(sale.items).toHaveLength(1);
+    const sortedSales = await api
+      .get('/api/orders/selling/')
+      .auth(seller.access, { type: 'bearer' })
+      .query({ ordering: '-total' })
+      .expect(200);
+    expect(rows<Order>(sortedSales)).toEqual([sale]);
     await api
       .patch(`/api/orders/${sale.id}/status/`)
       .auth(buyer.access, { type: 'bearer' })

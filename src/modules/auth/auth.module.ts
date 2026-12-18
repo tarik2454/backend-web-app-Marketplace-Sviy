@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
-import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UsersModule } from '../users/users.module';
 import { AccountUserController } from './account-user.controller';
 import { AuthController } from './auth.controller';
+import { PasswordResetMailer } from './password-reset-mailer';
 import { AuthService } from './auth.service';
 import { GoogleAuthService } from './google-auth.service';
 import { GoogleOidcClient } from './google-oidc.client';
@@ -18,7 +18,6 @@ import { GoogleAuthTransaction, GoogleAuthTransactionSchema } from './schemas/go
   imports: [
     UsersModule,
     ConfigModule,
-    PassportModule,
     MongooseModule.forFeature([
       { name: RefreshToken.name, schema: RefreshTokenSchema },
       { name: PasswordResetToken.name, schema: PasswordResetTokenSchema },
@@ -37,7 +36,7 @@ import { GoogleAuthTransaction, GoogleAuthTransactionSchema } from './schemas/go
     }),
   ],
   controllers: [AuthController, AccountUserController],
-  providers: [AuthService, GoogleAuthService, GoogleOidcClient, AuthGuard, OptionalAuthGuard],
+  providers: [AuthService, PasswordResetMailer, GoogleAuthService, GoogleOidcClient, AuthGuard, OptionalAuthGuard],
   exports: [AuthService, AuthGuard, OptionalAuthGuard],
 })
 export class AuthModule {}
