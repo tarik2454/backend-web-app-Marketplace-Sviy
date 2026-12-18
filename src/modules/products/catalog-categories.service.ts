@@ -102,7 +102,9 @@ export class CatalogCategoriesService implements OnModuleInit {
     const categoryIds = CATEGORY_SEEDS.map((category) => category.id);
     return this.categoryModel
       .find({ id: { $in: categoryIds } })
+      .select('id name parentId sortOrder -_id')
       .sort({ sortOrder: 1, id: 1 })
+      .lean()
       .exec();
   }
 }

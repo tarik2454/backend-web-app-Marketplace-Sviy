@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { Public } from '../auth/public.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 import { getDemoPhotoUrl } from './constants/demo-images';
 import { ProductImagesService } from './product-images.service';
 

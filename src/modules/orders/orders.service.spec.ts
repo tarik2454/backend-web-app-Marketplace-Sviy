@@ -5,6 +5,7 @@ import { User } from '../users/schemas/user.schema';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { ListOrdersDto } from './dto/list-orders.dto';
 import { Order } from './schemas/order.schema';
+import { OrderRecordsService } from './order-records.service';
 import { OrdersService } from './orders.service';
 
 const query = <T>(value: T) => ({ exec: jest.fn().mockResolvedValue(value) });
@@ -71,7 +72,7 @@ describe('OrdersService account records and checkout', () => {
       countDocuments: jest.fn().mockReturnValue(query(1)),
       find,
     } as unknown as Model<Order>;
-    const service = new OrdersService(orderModel, {} as Model<User>, {} as ProductsService);
+    const service = new OrderRecordsService(orderModel);
 
     const result = await service.findSales(sellerA, {
       page: 1,

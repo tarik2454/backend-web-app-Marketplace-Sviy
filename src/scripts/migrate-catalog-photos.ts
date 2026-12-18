@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 import { access, readFile } from 'node:fs/promises';
 import { createConnection } from 'mongoose';
-import { uploadCloudinaryProductPhoto } from './modules/products/cloudinary-product-photos';
-import { getDemoPhotoUrl } from './modules/products/constants/demo-images';
-import { getLocalProductPhoto } from './modules/products/local-product-photos';
-import { Product, ProductSchema } from './modules/products/schemas/product.schema';
+import { uploadCloudinaryProductPhoto } from '../modules/products/cloudinary-product-photos';
+import { getDemoPhotoUrl } from '../modules/products/constants/demo-images';
+import { getLocalProductPhoto } from '../modules/products/local-product-photos';
+import { Product, ProductSchema } from '../modules/products/schemas/product.schema';
 
 const BATCH_SIZE = 8;
 

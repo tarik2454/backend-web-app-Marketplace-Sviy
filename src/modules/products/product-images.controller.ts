@@ -16,7 +16,7 @@ import type { UploadedProductImage } from './product-images.service';
 @ApiBearerAuth()
 @Controller('catalog/images')
 export class ProductImagesController {
-  constructor(private readonly productsService: ProductImagesService) {}
+  constructor(private readonly productImagesService: ProductImagesService) {}
 
   @Post('multiple_create')
   @ApiConsumes('multipart/form-data')
@@ -57,6 +57,6 @@ export class ProductImagesController {
     @Body() body: UploadProductImagesDto,
     @Req() request: Request,
   ) {
-    return this.productsService.addImages(Number(body.advert), requireRequestUserId(request), files ?? []);
+    return this.productImagesService.addImages(Number(body.advert), requireRequestUserId(request), files ?? []);
   }
 }

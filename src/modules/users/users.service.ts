@@ -1,4 +1,5 @@
 import { isDuplicateKeyError } from '../../database/is-duplicate-key-error';
+import { isObjectIdString } from '../../database/is-object-id-string';
 import {
   BadRequestException,
   ConflictException,
@@ -32,10 +33,6 @@ type AddressField = (typeof ADDRESS_FIELDS)[number];
 @Injectable()
 export class UsersService {
   constructor(@InjectModel(User.name) private readonly userModel: Model<User>) {}
-
-  private hasObjectIdShape(id: string): boolean {
-    return /^[a-f\d]{24}$/i.test(id);
-  }
 
   private buildSafeUser(user: User): SafeUser {
     const id = user._id instanceof Types.ObjectId ? user._id.toString() : String(user._id);
@@ -112,14 +109,14 @@ export class UsersService {
   }
 
   async findOne(id: string): Promise<SafeUser> {
-    if (!this.hasObjectIdShape(id)) throw new NotFoundException('User not found');
+    if (!isObjectIdString(id)) throw new NotFoundException('User not found');
     const user = await this.userModel.findById(id).select('+auth0Subject').exec();
     if (!user) throw new NotFoundException('User not found');
     return this.buildSafeUser(user);
   }
 
   async update(id: string, updateUserData: UpdateUserDto): Promise<SafeUser> {
-    if (!this.hasObjectIdShape(id)) throw new NotFoundException('User not found');
+    if (!isObjectIdString(id)) throw new NotFoundException('User not found');
     const currentUser = await this.userModel.findById(id).exec();
     if (!currentUser) throw new NotFoundException('User not found');
 
@@ -152,33 +149,33 @@ export class UsersService {
   }
 
   async remove(id: string): Promise<SafeUser> {
-    if (!this.hasObjectIdShape(id)) throw new NotFoundException('User not found');
+    if (!isObjectIdString(id)) throw new NotFoundException('User not found');
     const deletedUser = await this.userModel.findByIdAndDelete(id).select('+auth0Subject').exec();
     if (!deletedUser) throw new NotFoundException('User not found');
     return this.buildSafeUser(deletedUser);
   }
 
   async assertCanManage(requesterId: string, targetId: string): Promise<void> {
-    if (!this.hasObjectIdShape(targetId)) throw new NotFoundException('User not found');
+    if (!isObjectIdString(targetId)) throw new NotFoundException('User not found');
     if (requesterId === targetId) return;
     await this.assertAdmin(requesterId);
   }
 
   async assertAdmin(userId: string): Promise<void> {
-    if (!this.hasObjectIdShape(userId)) throw new UnauthorizedException();
+    if (!isObjectIdString(userId)) throw new UnauthorizedException();
     const user = await this.userModel.findById(userId).select('role isActive').exec();
     if (!user || user.isActive === false) throw new UnauthorizedException();
     if (user.role !== 'admin') throw new ForbiddenException('Administrator access required');
   }
 
   async acceptsAccessToken(userId: string, tokenVersion: number): Promise<boolean> {
-    if (!this.hasObjectIdShape(userId)) return false;
+    if (!isObjectIdString(userId)) return false;
     const user = await this.userModel.findById(userId).select('isActive tokenVersion').exec();
     return Boolean(user && user.isActive !== false && (user.tokenVersion ?? 0) === tokenVersion);
   }
 
   async disable(id: string): Promise<void> {
-    if (!this.hasObjectIdShape(id)) throw new NotFoundException('User not found');
+    if (!isObjectIdString(id)) throw new NotFoundException('User not found');
     const user = await this.userModel
       .findByIdAndUpdate(id, { $set: { isActive: false }, $inc: { tokenVersion: 1 } }, { new: true })
       .select('_id')

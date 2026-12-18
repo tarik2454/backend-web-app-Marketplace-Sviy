@@ -1,3 +1,4 @@
+import { PasswordResetMailer } from './password-reset-mailer';
 import { isDuplicateKeyError } from '../../database/is-duplicate-key-error';
 import {
   BadRequestException,
@@ -28,7 +29,6 @@ const ACCESS_TOKEN_EXPIRATION = '15m';
 const PASSWORD_RESET_EXPIRATION_MS = 15 * 60 * 1000;
 const PASSWORD_RESET_RESEND_DELAY_MS = 60 * 1000;
 const PASSWORD_RESET_MAX_ATTEMPTS = 5;
-const PASSWORD_RESET_EMAIL_TIMEOUT_MS = 10_000;
 
 @Injectable()
 export class AuthService {
@@ -40,6 +40,7 @@ export class AuthService {
     private readonly refreshTokenModel: Model<RefreshToken>,
     @InjectModel(PasswordResetToken.name)
     private readonly passwordResetTokenModel: Model<PasswordResetToken>,
+    private readonly passwordResetMailer: PasswordResetMailer,
     private readonly jwtService: JwtService,
     private readonly usersService: UsersService,
     private readonly configService: ConfigService,
@@ -166,7 +167,7 @@ export class AuthService {
 
   async requestPasswordReset(emailValue: string): Promise<{ ok: true }> {
     const email = emailValue.trim().toLowerCase();
-    const emailConfig = this.getPasswordResetEmailConfig();
+    const emailConfig = this.passwordResetMailer.getConfig();
     const resetSecret = this.getPasswordResetSecret();
     const user = await this.userModel.findOne({ email, isActive: { $ne: false } }).exec();
 
@@ -229,7 +230,7 @@ export class AuthService {
     }
 
     try {
-      await this.sendPasswordResetEmail(emailConfig, email, code);
+      await this.passwordResetMailer.send(emailConfig, email, code);
     } catch {
       if (previous) {
         await this.passwordResetTokenModel
@@ -385,56 +386,6 @@ export class AuthService {
       throw new ServiceUnavailableException('Authentication is not configured');
     }
     return secret;
-  }
-
-  private getPasswordResetEmailConfig(): {
-    apiKey: string;
-    from: string;
-    endpoint: URL;
-  } {
-    const apiKey = this.configService.get<string>('RESEND_API_KEY')?.trim();
-    const from = this.configService.get<string>('AUTH_EMAIL_FROM')?.trim();
-    const endpointValue =
-      this.configService.get<string>('AUTH_EMAIL_API_URL')?.trim() || 'https://api.resend.com/emails';
-
-    let endpoint: URL;
-    try {
-      endpoint = new URL(endpointValue);
-    } catch {
-      throw new ServiceUnavailableException('Password reset email is not configured');
-    }
-
-    const localHttp = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(endpoint.hostname);
-    if (!apiKey || !from || (endpoint.protocol !== 'https:' && !(endpoint.protocol === 'http:' && localHttp))) {
-      throw new ServiceUnavailableException('Password reset email is not configured');
-    }
-
-    return { apiKey, from, endpoint };
-  }
-
-  private async sendPasswordResetEmail(
-    config: { apiKey: string; from: string; endpoint: URL },
-    email: string,
-    code: string,
-  ): Promise<void> {
-    const response = await fetch(config.endpoint, {
-      method: 'POST',
-      redirect: 'error',
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        from: config.from,
-        to: [email],
-        subject: 'Код для відновлення пароля',
-        html: `<p>Введіть цей код, щоб змінити пароль:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${code}</p><p>Код діє 15 хвилин. Якщо ви не запитували зміну пароля, проігноруйте цей лист.</p>`,
-      }),
-      signal: AbortSignal.timeout(PASSWORD_RESET_EMAIL_TIMEOUT_MS),
-    });
-
-    if (!response.ok) throw new Error('Email provider rejected the request');
   }
 
   private async revokeUserCredentials(userId: string): Promise<void> {

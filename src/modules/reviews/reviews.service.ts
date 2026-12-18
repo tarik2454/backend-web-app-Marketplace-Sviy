@@ -1,11 +1,14 @@
-import { escapeRegExp } from '../../common/escape-regexp';
+import { escapeRegExp } from '../../common/utils/escape-regexp';
 import { isDuplicateKeyError } from '../../database/is-duplicate-key-error';
 import { requireAuthenticatedObjectId } from '../auth/authenticated-object-id';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { createAccountRecordsPage, getAccountRecordsPageWindow } from '../orders/account-record-pagination';
-import { Order } from '../orders/schemas/order.schema';
+import {
+  createAccountRecordsPage,
+  getAccountRecordsPageWindow,
+} from '../../common/account-records/account-record-pagination';
+import { OrderRecordsService } from '../orders/order-records.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { ListReviewsDto } from './dto/list-reviews.dto';
 import { REVIEW_DIRECTION, REVIEW_STATUS, type ReviewDirection } from './constants/review.constants';
@@ -27,20 +30,14 @@ type ReviewRecord = {
 export class ReviewsService {
   constructor(
     @InjectModel(Review.name) private readonly reviewModel: Model<Review>,
-    @InjectModel(Order.name) private readonly orderModel: Model<Order>,
+    private readonly orderRecords: OrderRecordsService,
   ) {}
 
   async create(userId: string, dto: CreateReviewDto): Promise<ReviewRecord> {
     const buyerId = requireAuthenticatedObjectId(userId);
     const orderId = this.parseId(dto.order_id, 'order');
     const itemId = this.parseId(dto.item_id, 'order item');
-    const order = await this.orderModel.findOne({ _id: orderId, buyerId }).exec();
-    if (!order) throw new NotFoundException('Purchased order not found');
-
-    const item = order.items.find((candidate) => candidate._id.toString() === itemId.toString());
-    if (!item) throw new BadRequestException('Item does not belong to this order');
-    const sellerOrder = order.sellerOrders.find((entry) => entry.sellerId === item.sellerId);
-    if (!sellerOrder) throw new BadRequestException('Order item has no seller record');
+    const { item, customer } = await this.orderRecords.getPurchasedItem(buyerId, orderId, itemId);
 
     const comment = dto.comment.trim();
     if (!comment) throw new BadRequestException('Review comment is required');
@@ -58,8 +55,8 @@ export class ReviewsService {
       rating: dto.rating,
       comment,
       status: REVIEW_STATUS.PUBLISHED,
-      authorName: order.customer.name,
-      authorLocation: order.customer.location,
+      authorName: customer.name,
+      authorLocation: customer.location,
     });
 
     try {
@@ -96,15 +93,17 @@ export class ReviewsService {
     }
     const filter = conditions.length === 1 ? conditions[0] : { $and: conditions };
     const page = getAccountRecordsPageWindow(query);
-    const count = await this.reviewModel.countDocuments(filter).exec();
     const ordering = query.ordering ?? '-created_at';
     const sortDirection: 1 | -1 = ordering.startsWith('-') ? -1 : 1;
-    const reviews = await this.reviewModel
-      .find(filter)
-      .sort({ createdAt: sortDirection, _id: sortDirection })
-      .skip(page.skip)
-      .limit(page.pageSize)
-      .exec();
+    const [count, reviews] = await Promise.all([
+      this.reviewModel.countDocuments(filter).exec(),
+      this.reviewModel
+        .find(filter)
+        .sort({ createdAt: sortDirection, _id: sortDirection })
+        .skip(page.skip)
+        .limit(page.pageSize)
+        .exec(),
+    ]);
     const records = reviews.map((review) => {
       const direction =
         query.direction === REVIEW_DIRECTION.RECEIVED

@@ -6,6 +6,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { DatabaseModule } from './database/database.module';
 import { UsersModule } from './modules/users/users.module';
 import { ProductsModule } from './modules/products/products.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import config from './config/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -45,6 +46,7 @@ import { validateEnvironment } from './config/validate';
     UsersModule,
     ProductsModule,
     OrdersModule,
+    ReviewsModule,
     MarketingModule,
     ...(process.env.ENABLE_DEMO_CHAT === 'true' ? [ChatModule] : []),
   ],

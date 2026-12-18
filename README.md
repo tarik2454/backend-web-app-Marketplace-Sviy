@@ -47,6 +47,8 @@ curl -fsS http://127.0.0.1:3001/api/catalog/category/
 | Reviews   | `/api/reviews/` and `/api/reviews/mine/`                                            |
 | Marketing | `POST /api/marketing/inquiries/`                                                    |
 
+The review list accepts `ordering=created_at` or `ordering=-created_at`. Purchase and sale lists also support sorting by `number` and `total` in either direction. Use the returned `next` and `previous` links to retain the active search and filters.
+
 ### Connect the storefront
 
 Set these values in the [frontend's `.env.local`](https://github.com/tarik2454/web-app-Marketplace-Sviy#quick-start) to use the Next.js proxy locally.
@@ -95,6 +97,8 @@ When changing a catalog response, update the controller or DTO used to generate 
 | Path                                                         | Responsibility                                                     |
 | ------------------------------------------------------------ | ------------------------------------------------------------------ |
 | [`src/main.ts`](src/main.ts)                                 | Starts the NestJS application                                      |
+| [`src/bootstrap/`](src/bootstrap)                            | HTTP application setup and Swagger documentation                   |
+| [`src/scripts/`](src/scripts)                                | Demo catalog seed data and photo migration                         |
 | [`src/modules/`](src/modules)                                | Accounts, authentication, products, orders, reviews, and inquiries |
 | [`src/config/`](src/config), [`src/database/`](src/database) | Environment validation and MongoDB connection                      |
 | [`test/`](test)                                              | Jest configuration and HTTP integration tests                      |
