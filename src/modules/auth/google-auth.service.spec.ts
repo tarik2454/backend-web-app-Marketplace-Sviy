@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Model, Types } from 'mongoose';
 import { User, UserSchema } from '../users/schemas/user.schema';
@@ -42,9 +38,7 @@ function makeUser(overrides: Partial<User> = {}): User {
   } as User;
 }
 
-function transaction(
-  overrides: Partial<GoogleAuthTransaction> = {},
-): GoogleAuthTransaction {
+function transaction(overrides: Partial<GoogleAuthTransaction> = {}): GoogleAuthTransaction {
   return {
     mode: 'login',
     nonce: 'saved-nonce',
@@ -56,10 +50,7 @@ function transaction(
 function mockUsers() {
   return {
     findOne: jest.fn(),
-    findOneAndUpdate: jest.fn<
-      unknown,
-      [unknown, { $set: Partial<User> }, unknown]
-    >(),
+    findOneAndUpdate: jest.fn<unknown, [unknown, { $set: Partial<User> }, unknown]>(),
     findById: jest.fn(),
     create: jest.fn<Promise<User>, [Partial<User>]>(),
   };
@@ -67,9 +58,7 @@ function mockUsers() {
 
 function mockTransactions() {
   return {
-    create: jest
-      .fn<Promise<unknown>, [GoogleAuthTransaction]>()
-      .mockResolvedValue({}),
+    create: jest.fn<Promise<unknown>, [GoogleAuthTransaction]>().mockResolvedValue({}),
     findOneAndDelete: jest.fn().mockReturnValue(query(transaction())),
   };
 }
@@ -99,8 +88,7 @@ describe('GoogleAuthService', () => {
     };
     oidc = {
       createAuthorizationRequest: jest.fn().mockResolvedValue({
-        authorizationUrl:
-          'https://tenant.example.test/authorize?state=oidc-state',
+        authorizationUrl: 'https://tenant.example.test/authorize?state=oidc-state',
         state: 'oidc-state',
         nonce: 'oidc-nonce',
         pkceCodeVerifier: 'pkce-verifier',
@@ -147,10 +135,7 @@ describe('GoogleAuthService', () => {
 
     await service.startLink(userId, 'CurrentPassword123');
 
-    expect(auth.verifyCurrentPasswordForLink).toHaveBeenCalledWith(
-      userId,
-      'CurrentPassword123',
-    );
+    expect(auth.verifyCurrentPasswordForLink).toHaveBeenCalledWith(userId, 'CurrentPassword123');
     expect(oidc.createAuthorizationRequest).toHaveBeenCalledWith('link');
     expect(transactions.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -167,9 +152,7 @@ describe('GoogleAuthService', () => {
       ...GOOGLE_IDENTITY,
       email: 'Person@Example.Test',
     });
-    users.findOne
-      .mockReturnValueOnce(query(null))
-      .mockReturnValueOnce(query(null));
+    users.findOne.mockReturnValueOnce(query(null)).mockReturnValueOnce(query(null));
     users.create.mockResolvedValue(createdUser);
 
     const result = await service.complete({
@@ -193,15 +176,11 @@ describe('GoogleAuthService', () => {
       access: 'access-value',
       refresh: 'refresh-value',
     });
-    expect(auth.createGoogleLoginSession).toHaveBeenCalledWith(
-      createdUser._id.toString(),
-    );
+    expect(auth.createGoogleLoginSession).toHaveBeenCalledWith(createdUser._id.toString());
   });
 
   it('returns 409 instead of silently linking a matching local email', async () => {
-    users.findOne
-      .mockReturnValueOnce(query(null))
-      .mockReturnValueOnce(query(makeUser()));
+    users.findOne.mockReturnValueOnce(query(null)).mockReturnValueOnce(query(makeUser()));
 
     await expect(
       service.complete({
@@ -286,9 +265,7 @@ describe('GoogleAuthService', () => {
     );
     users.findOne.mockReturnValue(query(null));
     users.findOneAndUpdate.mockReturnValue(query(null));
-    users.findById.mockReturnValue(
-      query(makeUser({ _id: target._id, tokenVersion: 1 })),
-    );
+    users.findById.mockReturnValue(query(makeUser({ _id: target._id, tokenVersion: 1 })));
 
     await expect(
       service.complete({
@@ -330,9 +307,7 @@ describe('GoogleAuthService', () => {
 
 describe('Google identity indexes and safe profile status', () => {
   it('defines a unique partial index for Auth0 issuer and subject', () => {
-    const identityIndex = UserSchema.indexes().find(([fields]) =>
-      Object.keys(fields).includes('auth0Issuer'),
-    );
+    const identityIndex = UserSchema.indexes().find(([fields]) => Object.keys(fields).includes('auth0Issuer'));
 
     expect(identityIndex?.[1]).toMatchObject({
       unique: true,

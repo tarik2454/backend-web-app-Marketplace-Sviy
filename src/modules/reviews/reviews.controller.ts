@@ -1,15 +1,5 @@
 import { requireRequestUserId } from '../auth/request-user-id';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Query,
-  Req,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { CreateReviewDto } from './dto/create-review.dto';
@@ -33,10 +23,7 @@ export class ReviewsController {
 
   @Delete(':id')
   @HttpCode(204)
-  async remove(
-    @Req() request: Request,
-    @Param('id') id: string,
-  ): Promise<void> {
+  async remove(@Req() request: Request, @Param('id') id: string): Promise<void> {
     await this.reviewsService.remove(requireRequestUserId(request), id);
   }
 }

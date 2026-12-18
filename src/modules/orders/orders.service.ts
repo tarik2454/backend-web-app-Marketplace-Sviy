@@ -34,16 +34,8 @@ const CURRENCY = '₴';
 const SALE_RECORD_SEPARATOR = '~';
 
 const SELLER_TRANSITIONS: Record<OrderStatus, readonly SellerOrderStatus[]> = {
-  [ORDER_STATUS.CREATED]: [
-    ORDER_STATUS.NEW,
-    ORDER_STATUS.IN_PROGRESS,
-    ORDER_STATUS.CANCELED,
-  ],
-  [ORDER_STATUS.ACCEPTED]: [
-    ORDER_STATUS.NEW,
-    ORDER_STATUS.IN_PROGRESS,
-    ORDER_STATUS.CANCELED,
-  ],
+  [ORDER_STATUS.CREATED]: [ORDER_STATUS.NEW, ORDER_STATUS.IN_PROGRESS, ORDER_STATUS.CANCELED],
+  [ORDER_STATUS.ACCEPTED]: [ORDER_STATUS.NEW, ORDER_STATUS.IN_PROGRESS, ORDER_STATUS.CANCELED],
   [ORDER_STATUS.NEW]: [ORDER_STATUS.IN_PROGRESS, ORDER_STATUS.CANCELED],
   [ORDER_STATUS.IN_PROGRESS]: [ORDER_STATUS.FULFILLED, ORDER_STATUS.CANCELED],
   [ORDER_STATUS.FULFILLED]: [],
@@ -82,10 +74,7 @@ type AccountRecord = {
   items: Array<Record<string, string | number>>;
 };
 
-type SalesAggregateRow = Pick<
-  Order,
-  'customer' | 'delivery' | 'paymentMethod' | 'comment' | 'currency' | 'items'
-> & {
+type SalesAggregateRow = Pick<Order, 'customer' | 'delivery' | 'paymentMethod' | 'comment' | 'currency' | 'items'> & {
   _id: Types.ObjectId;
   sellerOrders: Order['sellerOrders'][number];
   createdAt?: Date;
@@ -100,11 +89,7 @@ export class OrdersService {
     private readonly productsService: ProductsService,
   ) {}
 
-  async create(
-    dto: CreateOrderDto,
-    idempotencyKey: string | undefined,
-    userId?: string,
-  ) {
+  async create(dto: CreateOrderDto, idempotencyKey: string | undefined, userId?: string) {
     const key = this.normalizeIdempotencyKey(idempotencyKey);
     const normalized = this.normalizeRequest(dto);
     this.validateDelivery(normalized.delivery);
@@ -112,46 +97,34 @@ export class OrdersService {
     const buyerId = userId ? requireAuthenticatedObjectId(userId) : undefined;
     const scope = buyerId ? `user:${buyerId.toString()}` : 'guest';
     const fingerprint = this.fingerprint(normalized);
-    const previous = await this.orderModel
-      .findOne({ idempotencyScope: scope, idempotencyKey: key })
-      .exec();
+    const previous = await this.orderModel.findOne({ idempotencyScope: scope, idempotencyKey: key }).exec();
 
     if (previous) return this.createResponse(previous, fingerprint);
 
     const productIds = normalized.items.map((item) => item.productId);
     const products = await this.productsService.findOrderableByIds(productIds);
-    const productsById = new Map(
-      products.map((product) => [product.id, product] as const),
-    );
+    const productsById = new Map(products.map((product) => [product.id, product] as const));
 
     if (productsById.size !== productIds.length) {
-      throw new BadRequestException(
-        'One or more products are unavailable for purchase',
-      );
+      throw new BadRequestException('One or more products are unavailable for purchase');
     }
 
     for (const productId of productIds) {
       if (!productsById.has(productId)) {
-        throw new BadRequestException(
-          `Product ${productId} is unavailable for purchase`,
-        );
+        throw new BadRequestException(`Product ${productId} is unavailable for purchase`);
       }
     }
 
     const sellerIds = new Set<string>();
     for (const product of products) {
       if (!product.sellerId || !Types.ObjectId.isValid(product.sellerId)) {
-        throw new BadRequestException(
-          `Product ${product.id} does not have a valid seller`,
-        );
+        throw new BadRequestException(`Product ${product.id} does not have a valid seller`);
       }
       if (!product.name?.trim()) {
         throw new BadRequestException(`Product ${product.id} has no name`);
       }
       if (!Number.isFinite(product.price) || product.price < 0) {
-        throw new BadRequestException(
-          `Product ${product.id} has an invalid price`,
-        );
+        throw new BadRequestException(`Product ${product.id} has an invalid price`);
       }
       sellerIds.add(new Types.ObjectId(product.sellerId).toString());
     }
@@ -164,33 +137,22 @@ export class OrdersService {
       .select('_id name')
       .lean()
       .exec();
-    const sellerNames = new Map(
-      sellerUsers.map((seller) => [String(seller._id), seller.name]),
-    );
+    const sellerNames = new Map(sellerUsers.map((seller) => [String(seller._id), seller.name]));
     if (sellerNames.size !== sellerIds.size) {
-      throw new BadRequestException(
-        'One or more products have an inactive or missing seller',
-      );
+      throw new BadRequestException('One or more products have an inactive or missing seller');
     }
 
     let buyerEmail: string | undefined;
     if (buyerId) {
-      const buyer = await this.userModel
-        .findById(buyerId)
-        .select('email')
-        .lean()
-        .exec();
-      if (!buyer)
-        throw new UnauthorizedException('Authenticated buyer not found');
+      const buyer = await this.userModel.findById(buyerId).select('email').lean().exec();
+      if (!buyer) throw new UnauthorizedException('Authenticated buyer not found');
       buyerEmail = buyer.email;
     }
 
     const lines = normalized.items.map((item) => {
       const product = productsById.get(item.productId);
       if (!product) {
-        throw new BadRequestException(
-          `Product ${item.productId} is unavailable for purchase`,
-        );
+        throw new BadRequestException(`Product ${item.productId} is unavailable for purchase`);
       }
       const unitPrice = this.roundCurrency(product.price);
       return {
@@ -209,9 +171,7 @@ export class OrdersService {
       sellerName: sellerNames.get(sellerId),
       status: ORDER_STATUS.NEW,
       total: this.roundCurrency(
-        lines
-          .filter((line) => line.sellerId === sellerId)
-          .reduce((sum, line) => sum + line.total, 0),
+        lines.filter((line) => line.sellerId === sellerId).reduce((sum, line) => sum + line.total, 0),
       ),
     }));
 
@@ -230,9 +190,7 @@ export class OrdersService {
       items: lines,
       sellerOrders,
       status: ORDER_STATUS.CREATED,
-      total: this.roundCurrency(
-        lines.reduce((sum, item) => sum + item.total, 0),
-      ),
+      total: this.roundCurrency(lines.reduce((sum, item) => sum + item.total, 0)),
       currency: CURRENCY,
     });
 
@@ -241,23 +199,14 @@ export class OrdersService {
       return this.createResponse(saved, fingerprint);
     } catch (error) {
       if (!isDuplicateKeyError(error)) throw error;
-      const raced = await this.orderModel
-        .findOne({ idempotencyScope: scope, idempotencyKey: key })
-        .exec();
+      const raced = await this.orderModel.findOne({ idempotencyScope: scope, idempotencyKey: key }).exec();
       if (!raced) throw new ConflictException('Order could not be created');
       return this.createResponse(raced, fingerprint);
     }
   }
 
-  async findPurchases(
-    userId: string,
-    query: ListOrdersDto,
-  ): Promise<AccountRecordsPage<AccountRecord>> {
-    const filter = this.buildListFilter(
-      { buyerId: requireAuthenticatedObjectId(userId) },
-      query,
-      false,
-    );
+  async findPurchases(userId: string, query: ListOrdersDto): Promise<AccountRecordsPage<AccountRecord>> {
+    const filter = this.buildListFilter({ buyerId: requireAuthenticatedObjectId(userId) }, query, false);
     const page = getAccountRecordsPageWindow(query);
     const count = await this.orderModel.countDocuments(filter).exec();
     const orders = await this.orderModel
@@ -267,26 +216,12 @@ export class OrdersService {
       .limit(page.pageSize)
       .exec();
     const records = orders.map((order) => this.toPurchaseRecord(order));
-    return createAccountRecordsPage(
-      records,
-      count,
-      page.page,
-      page.pageSize,
-      query,
-    );
+    return createAccountRecordsPage(records, count, page.page, page.pageSize, query);
   }
 
-  async findSales(
-    userId: string,
-    query: ListOrdersDto,
-  ): Promise<AccountRecordsPage<AccountRecord>> {
+  async findSales(userId: string, query: ListOrdersDto): Promise<AccountRecordsPage<AccountRecord>> {
     const sellerId = requireAuthenticatedObjectId(userId).toString();
-    const filter = this.buildListFilter(
-      { 'sellerOrders.sellerId': sellerId },
-      query,
-      true,
-      sellerId,
-    );
+    const filter = this.buildListFilter({ 'sellerOrders.sellerId': sellerId }, query, true, sellerId);
     const page = getAccountRecordsPageWindow(query);
     const count = await this.orderModel.countDocuments(filter).exec();
 
@@ -308,20 +243,8 @@ export class OrdersService {
           { $limit: page.pageSize },
         ])
         .exec()) as unknown as SalesAggregateRow[];
-      const records = rows.map((row) =>
-        this.toSaleRecord(
-          row as unknown as OrderDocument,
-          sellerId,
-          row.sellerOrders,
-        ),
-      );
-      return createAccountRecordsPage(
-        records,
-        count,
-        page.page,
-        page.pageSize,
-        query,
-      );
+      const records = rows.map((row) => this.toSaleRecord(row as unknown as OrderDocument, sellerId, row.sellerOrders));
+      return createAccountRecordsPage(records, count, page.page, page.pageSize, query);
     }
 
     const orders = await this.orderModel
@@ -331,18 +254,10 @@ export class OrdersService {
       .limit(page.pageSize)
       .exec();
     const records = orders.flatMap((order) => {
-      const group = order.sellerOrders.find(
-        (sellerOrder) => sellerOrder.sellerId === sellerId,
-      );
+      const group = order.sellerOrders.find((sellerOrder) => sellerOrder.sellerId === sellerId);
       return group ? [this.toSaleRecord(order, sellerId, group)] : [];
     });
-    return createAccountRecordsPage(
-      records,
-      count,
-      page.page,
-      page.pageSize,
-      query,
-    );
+    return createAccountRecordsPage(records, count, page.page, page.pageSize, query);
   }
 
   async cancelPurchase(userId: string, orderId: string) {
@@ -358,11 +273,7 @@ export class OrdersService {
         status: ORDER_STATUS.CANCELED,
       };
     }
-    if (
-      order.sellerOrders.some(
-        (sellerOrder) => sellerOrder.status === ORDER_STATUS.FULFILLED,
-      )
-    ) {
+    if (order.sellerOrders.some((sellerOrder) => sellerOrder.status === ORDER_STATUS.FULFILLED)) {
       throw new ConflictException('A fulfilled order cannot be canceled');
     }
 
@@ -415,15 +326,10 @@ export class OrdersService {
     throw new ConflictException('Order status changed; refresh and try again');
   }
 
-  async updateSaleStatus(
-    userId: string,
-    recordId: string,
-    nextStatus: SellerOrderStatus,
-  ) {
+  async updateSaleStatus(userId: string, recordId: string, nextStatus: SellerOrderStatus) {
     const sellerId = requireAuthenticatedObjectId(userId).toString();
     const parsed = this.parseSaleRecordId(recordId, sellerId);
-    if (parsed.sellerId !== sellerId)
-      throw new NotFoundException('Order not found');
+    if (parsed.sellerId !== sellerId) throw new NotFoundException('Order not found');
 
     const order = await this.orderModel
       .findOne({
@@ -433,19 +339,14 @@ export class OrdersService {
       .exec();
     if (!order) throw new NotFoundException('Order not found');
 
-    const sellerOrder = order.sellerOrders.find(
-      (entry) => entry.sellerId === sellerId,
-    );
+    const sellerOrder = order.sellerOrders.find((entry) => entry.sellerId === sellerId);
     if (!sellerOrder) throw new NotFoundException('Order not found');
     if (sellerOrder.status === nextStatus) {
       return { id: recordId, status: nextStatus };
     }
-    const allowed: readonly SellerOrderStatus[] =
-      SELLER_TRANSITIONS[sellerOrder.status as OrderStatus] ?? [];
+    const allowed: readonly SellerOrderStatus[] = SELLER_TRANSITIONS[sellerOrder.status as OrderStatus] ?? [];
     if (!allowed.includes(nextStatus)) {
-      throw new ConflictException(
-        `Cannot change order status from ${sellerOrder.status} to ${nextStatus}`,
-      );
+      throw new ConflictException(`Cannot change order status from ${sellerOrder.status} to ${nextStatus}`);
     }
 
     const updated = await this.orderModel
@@ -462,14 +363,9 @@ export class OrdersService {
       .exec();
     if (!updated) {
       const latest = await this.orderModel.findById(parsed.orderId).exec();
-      const latestStatus = latest?.sellerOrders.find(
-        (entry) => entry.sellerId === sellerId,
-      )?.status;
-      if (latestStatus === nextStatus)
-        return { id: recordId, status: nextStatus };
-      throw new ConflictException(
-        'Order status changed; refresh and try again',
-      );
+      const latestStatus = latest?.sellerOrders.find((entry) => entry.sellerId === sellerId)?.status;
+      if (latestStatus === nextStatus) return { id: recordId, status: nextStatus };
+      throw new ConflictException('Order status changed; refresh and try again');
     }
     return { id: recordId, status: nextStatus };
   }
@@ -480,9 +376,7 @@ export class OrdersService {
       quantity: item.quantity,
     }));
     if (new Set(items.map((item) => item.productId)).size !== items.length) {
-      throw new BadRequestException(
-        'Product IDs must be unique within an order',
-      );
+      throw new BadRequestException('Product IDs must be unique within an order');
     }
 
     const delivery: NormalizedOrder['delivery'] = {
@@ -517,22 +411,16 @@ export class OrdersService {
   private validateDelivery(delivery: NormalizedOrder['delivery']) {
     if (delivery.method === 'Доставка на Нову Пошту') {
       if (!delivery.city) {
-        throw new BadRequestException(
-          'City is required for Nova Poshta delivery',
-        );
+        throw new BadRequestException('City is required for Nova Poshta delivery');
       }
       const hasWarehouse = Boolean(delivery.warehouse);
       const hasStreet = Boolean(delivery.street);
       const hasHomeAddress = Boolean(delivery.homeAddress);
       if (hasWarehouse === (hasStreet && hasHomeAddress)) {
-        throw new BadRequestException(
-          'Provide either a warehouse or a complete courier address',
-        );
+        throw new BadRequestException('Provide either a warehouse or a complete courier address');
       }
       if (hasStreet !== hasHomeAddress) {
-        throw new BadRequestException(
-          'Street and home address must be provided together',
-        );
+        throw new BadRequestException('Street and home address must be provided together');
       }
       return;
     }
@@ -547,18 +435,14 @@ export class OrdersService {
         delivery.entrance ||
         delivery.floor)
     ) {
-      throw new BadRequestException(
-        'Pickup orders must not include branch or address fields',
-      );
+      throw new BadRequestException('Pickup orders must not include branch or address fields');
     }
   }
 
   private normalizeIdempotencyKey(key?: string): string {
     const normalized = key?.trim();
     if (!normalized || normalized.length < 8 || normalized.length > 128) {
-      throw new BadRequestException(
-        'A valid Idempotency-Key header is required',
-      );
+      throw new BadRequestException('A valid Idempotency-Key header is required');
     }
     return normalized;
   }
@@ -569,9 +453,7 @@ export class OrdersService {
 
   private createResponse(order: OrderDocument, fingerprint: string) {
     if (order.payloadFingerprint !== fingerprint) {
-      throw new ConflictException(
-        'Idempotency-Key was already used with a different order request',
-      );
+      throw new ConflictException('Idempotency-Key was already used with a different order request');
     }
     return {
       id: order._id.toString(),
@@ -592,13 +474,9 @@ export class OrdersService {
     return new Types.ObjectId(value);
   }
 
-  private parseSaleRecordId(
-    recordId: string,
-    currentSellerId: string,
-  ): { orderId: Types.ObjectId; sellerId: string } {
+  private parseSaleRecordId(recordId: string, currentSellerId: string): { orderId: Types.ObjectId; sellerId: string } {
     const separatorIndex = recordId.indexOf(SALE_RECORD_SEPARATOR);
-    const orderPart =
-      separatorIndex < 0 ? recordId : recordId.slice(0, separatorIndex);
+    const orderPart = separatorIndex < 0 ? recordId : recordId.slice(0, separatorIndex);
     let sellerPart = currentSellerId;
     if (separatorIndex >= 0) {
       try {
@@ -622,11 +500,7 @@ export class OrdersService {
     if (statuses.some((status) => status === ORDER_STATUS.IN_PROGRESS)) {
       return ORDER_STATUS.IN_PROGRESS;
     }
-    if (
-      statuses.some((status) =>
-        TERMINAL_ORDER_STATUSES.some((terminal) => terminal === status),
-      )
-    ) {
+    if (statuses.some((status) => TERMINAL_ORDER_STATUSES.some((terminal) => terminal === status))) {
       return ORDER_STATUS.IN_PROGRESS;
     }
     if (statuses.some((status) => status === ORDER_STATUS.NEW)) {
@@ -649,10 +523,7 @@ export class OrdersService {
           sellerOrders: {
             $elemMatch: {
               sellerId,
-              status:
-                requestedStatus === ORDER_STATUS.NEW
-                  ? { $in: [...INITIAL_ORDER_STATUSES] }
-                  : requestedStatus,
+              status: requestedStatus === ORDER_STATUS.NEW ? { $in: [...INITIAL_ORDER_STATUSES] } : requestedStatus,
             },
           },
         });
@@ -665,9 +536,7 @@ export class OrdersService {
     if (search) {
       const expression = new RegExp(escapeRegExp(search), 'i');
       const itemNameMatch =
-        forSales && sellerId
-          ? { items: { $elemMatch: { sellerId, name: expression } } }
-          : { 'items.name': expression };
+        forSales && sellerId ? { items: { $elemMatch: { sellerId, name: expression } } } : { 'items.name': expression };
       conditions.push({
         $or: [
           { 'customer.name': expression },
@@ -769,10 +638,7 @@ export class OrdersService {
 
   private toPurchaseRecord(order: OrderDocument): AccountRecord {
     const sellers = order.sellerOrders;
-    const seller =
-      sellers.length === 1 && sellers[0].sellerName
-        ? { name: sellers[0].sellerName }
-        : undefined;
+    const seller = sellers.length === 1 && sellers[0].sellerName ? { name: sellers[0].sellerName } : undefined;
     return this.toAccountRecord(
       order,
       order._id.toString(),
@@ -789,9 +655,7 @@ export class OrdersService {
     sellerOrder: Order['sellerOrders'][number],
   ): AccountRecord {
     const items = order.items.filter((item) => item.sellerId === sellerId);
-    const total = this.roundCurrency(
-      items.reduce((sum, item) => sum + item.total, 0),
-    );
+    const total = this.roundCurrency(items.reduce((sum, item) => sum + item.total, 0));
     return this.toAccountRecord(
       order,
       `${order._id.toString()}${SALE_RECORD_SEPARATOR}${encodeURIComponent(sellerId)}`,
@@ -832,9 +696,7 @@ export class OrdersService {
         ...(delivery.warehouse ? { warehouse: delivery.warehouse } : {}),
         ...(delivery.street ? { street: delivery.street } : {}),
         ...(delivery.homeAddress ? { home_address: delivery.homeAddress } : {}),
-        ...(delivery.apartmentAddress
-          ? { apartment_address: delivery.apartmentAddress }
-          : {}),
+        ...(delivery.apartmentAddress ? { apartment_address: delivery.apartmentAddress } : {}),
         ...(delivery.entrance ? { entrance: delivery.entrance } : {}),
         ...(delivery.floor ? { floor: delivery.floor } : {}),
       },

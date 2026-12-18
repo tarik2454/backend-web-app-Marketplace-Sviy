@@ -4,10 +4,7 @@ export const MAX_PRODUCT_IMAGES = 5;
 export const MAX_PRODUCT_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 export const CLOUDINARY_PRODUCT_FOLDER = 'backend-web-app-Marketplace-Sviy';
 export function getProductUploadDirectory(): string {
-  return resolve(
-    process.env.CATALOG_UPLOAD_DIR ??
-      resolve(process.cwd(), 'uploads', 'catalog'),
-  );
+  return resolve(process.env.CATALOG_UPLOAD_DIR ?? resolve(process.cwd(), 'uploads', 'catalog'));
 }
 
 export const PRODUCT_IMAGE_CONTENT_TYPES = ['image/jpeg', 'image/png'] as const;
@@ -16,12 +13,7 @@ export const PRODUCT_AVAILABILITIES = ['available', 'order'] as const;
 export const PRODUCT_STATUSES = ['active', 'archived', 'deleted'] as const;
 export const DELIVERY_METHODS = ['pickup', 'nova_post', 'courier'] as const;
 export const PAYMENT_METHODS = ['card', 'cash'] as const;
-export const PRODUCT_ORDERINGS = [
-  '-created_at',
-  'created_at',
-  'price',
-  '-price',
-] as const;
+export const PRODUCT_ORDERINGS = ['-created_at', 'created_at', 'price', '-price'] as const;
 
 export interface CategorySeed {
   id: number;

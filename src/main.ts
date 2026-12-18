@@ -13,25 +13,16 @@ async function bootstrap() {
   const config = app.get(ConfigService);
   const swaggerSetting = config.get<string>('ENABLE_SWAGGER');
   const swaggerEnabled =
-    swaggerSetting === undefined
-      ? config.get<string>('NODE_ENV') !== 'production'
-      : swaggerSetting === 'true';
+    swaggerSetting === undefined ? config.get<string>('NODE_ENV') !== 'production' : swaggerSetting === 'true';
   if (swaggerEnabled) {
-    const swaggerConfig = new DocumentBuilder()
-      .setTitle('Marketplace Sviy API')
-      .addBearerAuth()
-      .build();
-    const createDocument = () =>
-      SwaggerModule.createDocument(app, swaggerConfig);
+    const swaggerConfig = new DocumentBuilder().setTitle('Marketplace Sviy API').addBearerAuth().build();
+    const createDocument = () => SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('docs', app, createDocument, {
       jsonDocumentUrl: '/docs/openapi.json',
       raw: ['json'],
     });
   }
-  await app.listen(
-    config.getOrThrow<number>('PORT'),
-    config.get<string>('HOST') || '127.0.0.1',
-  );
+  await app.listen(config.getOrThrow<number>('PORT'), config.get<string>('HOST') || '127.0.0.1');
 }
 
 void bootstrap();

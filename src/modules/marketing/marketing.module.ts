@@ -4,11 +4,7 @@ import { MarketingController } from './marketing.controller';
 import { MarketingInquiry, MarketingInquirySchema } from './marketing.schema';
 
 @Module({
-  imports: [
-    MongooseModule.forFeature([
-      { name: MarketingInquiry.name, schema: MarketingInquirySchema },
-    ]),
-  ],
+  imports: [MongooseModule.forFeature([{ name: MarketingInquiry.name, schema: MarketingInquirySchema }])],
   controllers: [MarketingController],
 })
 export class MarketingModule {}

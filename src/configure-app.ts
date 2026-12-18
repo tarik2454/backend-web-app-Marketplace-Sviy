@@ -1,17 +1,8 @@
-import {
-  RequestMethod,
-  ValidationPipe,
-  type INestApplication,
-} from '@nestjs/common';
+import { RequestMethod, ValidationPipe, type INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 export function configureApp(app: INestApplication) {
-  const origins =
-    app
-      .get(ConfigService)
-      .get<string>('CORS_ORIGINS')
-      ?.split(',')
-      .filter(Boolean) ?? [];
+  const origins = app.get(ConfigService).get<string>('CORS_ORIGINS')?.split(',').filter(Boolean) ?? [];
   if (origins.length) {
     app.enableCors({
       origin: origins,

@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
 
@@ -39,15 +35,12 @@ export class GoogleOidcClient {
 
   constructor(private readonly configService: ConfigService) {}
 
-  async createAuthorizationRequest(
-    mode: GoogleAuthorizationMode,
-  ): Promise<GoogleAuthorizationRequest> {
+  async createAuthorizationRequest(mode: GoogleAuthorizationMode): Promise<GoogleAuthorizationRequest> {
     const context = await this.getContext();
     const state = randomBytes(32).toString('base64url');
     const nonce = randomBytes(32).toString('base64url');
     const pkceCodeVerifier = context.client.randomPKCECodeVerifier();
-    const codeChallenge =
-      await context.client.calculatePKCECodeChallenge(pkceCodeVerifier);
+    const codeChallenge = await context.client.calculatePKCECodeChallenge(pkceCodeVerifier);
 
     const parameters: Record<string, string> = {
       redirect_uri: context.callbackUrl,
@@ -66,10 +59,7 @@ export class GoogleOidcClient {
     }
 
     try {
-      const authorizationUrl = context.client.buildAuthorizationUrl(
-        context.configuration,
-        parameters,
-      );
+      const authorizationUrl = context.client.buildAuthorizationUrl(context.configuration, parameters);
       return {
         authorizationUrl: authorizationUrl.href,
         state,
@@ -77,9 +67,7 @@ export class GoogleOidcClient {
         pkceCodeVerifier,
       };
     } catch {
-      throw new ServiceUnavailableException(
-        'Google authentication is unavailable',
-      );
+      throw new ServiceUnavailableException('Google authentication is unavailable');
     }
   }
 
@@ -104,11 +92,7 @@ export class GoogleOidcClient {
 
     let claims: import('openid-client').IDToken;
     try {
-      const tokens = await context.client.authorizationCodeGrant(
-        context.configuration,
-        callbackResponseUrl,
-        checks,
-      );
+      const tokens = await context.client.authorizationCodeGrant(context.configuration, callbackResponseUrl, checks);
       const verifiedClaims = tokens.claims();
       if (!verifiedClaims) {
         throw new UnauthorizedException('Invalid Google identity');
@@ -116,17 +100,13 @@ export class GoogleOidcClient {
       claims = verifiedClaims;
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
-      throw new UnauthorizedException(
-        'Google authorization could not be verified',
-      );
+      throw new UnauthorizedException('Google authorization could not be verified');
     }
 
     const audience = claims.aud;
     const audienceMatches =
-      audience === context.clientId ||
-      (Array.isArray(audience) && audience.includes(context.clientId));
-    const authorizedPartyMatches =
-      claims.azp === undefined || claims.azp === context.clientId;
+      audience === context.clientId || (Array.isArray(audience) && audience.includes(context.clientId));
+    const authorizedPartyMatches = claims.azp === undefined || claims.azp === context.clientId;
     const googleSubjectPrefix = 'google-oauth2|';
 
     if (
@@ -163,17 +143,11 @@ export class GoogleOidcClient {
   private async createContext(): Promise<OidcContext> {
     const issuer = this.configService.get<string>('auth0.issuerUrl')?.trim();
     const clientId = this.configService.get<string>('auth0.clientId')?.trim();
-    const clientSecret = this.configService
-      .get<string>('auth0.clientSecret')
-      ?.trim();
-    const callbackUrl = this.configService
-      .get<string>('auth0.callbackUrl')
-      ?.trim();
+    const clientSecret = this.configService.get<string>('auth0.clientSecret')?.trim();
+    const callbackUrl = this.configService.get<string>('auth0.callbackUrl')?.trim();
 
     if (!issuer || !clientId || !clientSecret || !callbackUrl) {
-      throw new ServiceUnavailableException(
-        'Google authentication is not configured',
-      );
+      throw new ServiceUnavailableException('Google authentication is not configured');
     }
 
     try {
@@ -203,9 +177,7 @@ export class GoogleOidcClient {
       };
     } catch (error) {
       if (error instanceof ServiceUnavailableException) throw error;
-      throw new ServiceUnavailableException(
-        'Google authentication is unavailable',
-      );
+      throw new ServiceUnavailableException('Google authentication is unavailable');
     }
   }
 }

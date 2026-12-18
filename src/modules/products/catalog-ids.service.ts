@@ -1,9 +1,5 @@
 import { isDuplicateKeyError } from '../../database/is-duplicate-key-error';
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { CatalogCounter } from './schemas/catalog-counter.schema';
@@ -49,20 +45,10 @@ export class CatalogIdsService {
   private async nextSequence(name: string): Promise<number> {
     try {
       const counter = await this.counterModel
-        .findOneAndUpdate(
-          { name },
-          { $inc: { value: 1 } },
-          { upsert: true, new: true, setDefaultsOnInsert: true },
-        )
+        .findOneAndUpdate({ name }, { $inc: { value: 1 } }, { upsert: true, new: true, setDefaultsOnInsert: true })
         .exec();
-      if (
-        !counter ||
-        !Number.isSafeInteger(counter.value) ||
-        counter.value < 1
-      ) {
-        throw new InternalServerErrorException(
-          'Не вдалося створити номер запису.',
-        );
+      if (!counter || !Number.isSafeInteger(counter.value) || counter.value < 1) {
+        throw new InternalServerErrorException('Не вдалося створити номер запису.');
       }
       return counter.value;
     } catch (error) {

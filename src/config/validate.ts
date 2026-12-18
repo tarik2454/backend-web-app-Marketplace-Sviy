@@ -1,9 +1,4 @@
-const AUTH0_KEYS = [
-  'AUTH0_ISSUER_URL',
-  'AUTH0_CLIENT_ID',
-  'AUTH0_CLIENT_SECRET',
-  'AUTH0_CALLBACK_URL',
-] as const;
+const AUTH0_KEYS = ['AUTH0_ISSUER_URL', 'AUTH0_CLIENT_ID', 'AUTH0_CLIENT_SECRET', 'AUTH0_CALLBACK_URL'] as const;
 
 type ValidatedEnvironment = Record<string, unknown> &
   Partial<Record<(typeof AUTH0_KEYS)[number], string | null>> & {
@@ -11,27 +6,17 @@ type ValidatedEnvironment = Record<string, unknown> &
     CORS_ORIGINS: string;
   };
 
-export function validateEnvironment(
-  env: Record<string, unknown>,
-): ValidatedEnvironment {
-  if (
-    typeof env.DB_HOST !== 'string' ||
-    !/^mongodb(?:\+srv)?:\/\//.test(env.DB_HOST)
-  ) {
+export function validateEnvironment(env: Record<string, unknown>): ValidatedEnvironment {
+  if (typeof env.DB_HOST !== 'string' || !/^mongodb(?:\+srv)?:\/\//.test(env.DB_HOST)) {
     throw new Error('DB_HOST must be a MongoDB connection URI');
   }
-  if (
-    typeof env.JWT_SECRET !== 'string' ||
-    Buffer.byteLength(env.JWT_SECRET) < 32
-  ) {
+  if (typeof env.JWT_SECRET !== 'string' || Buffer.byteLength(env.JWT_SECRET) < 32) {
     throw new Error('JWT_SECRET must be at least 32 bytes');
   }
   const port = Number(env.PORT ?? 3001);
-  if (!Number.isInteger(port) || port < 1 || port > 65535)
-    throw new Error('Invalid PORT');
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
   const configuredOrigins = env.CORS_ORIGINS ?? '';
-  if (typeof configuredOrigins !== 'string')
-    throw new Error('Invalid CORS_ORIGINS');
+  if (typeof configuredOrigins !== 'string') throw new Error('Invalid CORS_ORIGINS');
   const origins = configuredOrigins
     .split(',')
     .map((origin) => origin.trim())
@@ -51,18 +36,14 @@ export function validateEnvironment(
     return value.trim();
   });
   const configuredAuth0Values = auth0Values.filter(Boolean);
-  if (
-    configuredAuth0Values.length !== 0 &&
-    configuredAuth0Values.length !== AUTH0_KEYS.length
-  ) {
+  if (configuredAuth0Values.length !== 0 && configuredAuth0Values.length !== AUTH0_KEYS.length) {
     throw new Error(
       'AUTH0_ISSUER_URL, AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET and AUTH0_CALLBACK_URL must be configured together',
     );
   }
 
   if (configuredAuth0Values.length === AUTH0_KEYS.length) {
-    const [issuerValue, clientId, clientSecret, callbackValue] =
-      auth0Values as [string, string, string, string];
+    const [issuerValue, clientId, clientSecret, callbackValue] = auth0Values as [string, string, string, string];
 
     let issuer: URL;
     let callback: URL;
@@ -73,22 +54,11 @@ export function validateEnvironment(
       throw new Error('Invalid Auth0 URL configuration');
     }
 
-    if (
-      issuer.protocol !== 'https:' ||
-      issuer.username ||
-      issuer.password ||
-      issuer.search ||
-      issuer.hash
-    ) {
+    if (issuer.protocol !== 'https:' || issuer.username || issuer.password || issuer.search || issuer.hash) {
       throw new Error('AUTH0_ISSUER_URL must be an HTTPS issuer URL');
     }
 
-    const localCallbackHost = [
-      'localhost',
-      '127.0.0.1',
-      '[::1]',
-      '::1',
-    ].includes(callback.hostname);
+    const localCallbackHost = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(callback.hostname);
     if (
       !clientId ||
       !clientSecret ||
@@ -97,12 +67,9 @@ export function validateEnvironment(
       callback.hash ||
       callback.username ||
       callback.password ||
-      (callback.protocol !== 'https:' &&
-        !(callback.protocol === 'http:' && localCallbackHost))
+      (callback.protocol !== 'https:' && !(callback.protocol === 'http:' && localCallbackHost))
     ) {
-      throw new Error(
-        'AUTH0_CALLBACK_URL must be a secure URL ending in /api/auth/google/callback',
-      );
+      throw new Error('AUTH0_CALLBACK_URL must be a secure URL ending in /api/auth/google/callback');
     }
   }
 
@@ -111,9 +78,7 @@ export function validateEnvironment(
     PORT: port,
     CORS_ORIGINS: origins.join(','),
     ...(configuredAuth0Values.length === AUTH0_KEYS.length
-      ? Object.fromEntries(
-          AUTH0_KEYS.map((key, index) => [key, auth0Values[index]]),
-        )
+      ? Object.fromEntries(AUTH0_KEYS.map((key, index) => [key, auth0Values[index]]))
       : {}),
   };
 }

@@ -31,19 +31,14 @@ type AddressField = (typeof ADDRESS_FIELDS)[number];
 
 @Injectable()
 export class UsersService {
-  constructor(
-    @InjectModel(User.name) private readonly userModel: Model<User>,
-  ) {}
+  constructor(@InjectModel(User.name) private readonly userModel: Model<User>) {}
 
   private hasObjectIdShape(id: string): boolean {
     return /^[a-f\d]{24}$/i.test(id);
   }
 
   private buildSafeUser(user: User): SafeUser {
-    const id =
-      user._id instanceof Types.ObjectId
-        ? user._id.toString()
-        : String(user._id);
+    const id = user._id instanceof Types.ObjectId ? user._id.toString() : String(user._id);
     const fullName = user.full_name?.trim() || user.name;
 
     return {
@@ -63,11 +58,7 @@ export class UsersService {
     street?: string;
     number?: string;
   } {
-    if (
-      Object.keys(value).some(
-        (key) => !ADDRESS_FIELDS.includes(key as AddressField),
-      )
-    ) {
+    if (Object.keys(value).some((key) => !ADDRESS_FIELDS.includes(key as AddressField))) {
       throw new BadRequestException('Address contains unsupported fields');
     }
 
@@ -76,9 +67,7 @@ export class UsersService {
       const fieldValue = value[field];
       if (fieldValue === undefined) continue;
       if (typeof fieldValue !== 'string' || fieldValue.length > 120) {
-        throw new BadRequestException(
-          'Address fields must be strings of at most 120 characters',
-        );
+        throw new BadRequestException('Address fields must be strings of at most 120 characters');
       }
       address[field] = fieldValue.trim();
     }
@@ -86,21 +75,14 @@ export class UsersService {
   }
 
   async create(createUserData: CreateUserDto): Promise<SafeUser> {
-    const fullName = (
-      createUserData.full_name ??
-      createUserData.name ??
-      ''
-    ).trim();
+    const fullName = (createUserData.full_name ?? createUserData.name ?? '').trim();
     if (fullName.length < 2) {
       throw new BadRequestException('Name must be at least 2 characters');
     }
 
     const email = createUserData.email.trim().toLowerCase();
     assertPasswordPolicy(createUserData.password);
-    const existing = await this.userModel
-      .findOne({ email })
-      .select('_id')
-      .exec();
+    const existing = await this.userModel.findOne({ email }).select('_id').exec();
     if (existing) throw new ConflictException('Email already in use');
 
     const user = new this.userModel({
@@ -130,27 +112,20 @@ export class UsersService {
   }
 
   async findOne(id: string): Promise<SafeUser> {
-    if (!this.hasObjectIdShape(id))
-      throw new NotFoundException('User not found');
-    const user = await this.userModel
-      .findById(id)
-      .select('+auth0Subject')
-      .exec();
+    if (!this.hasObjectIdShape(id)) throw new NotFoundException('User not found');
+    const user = await this.userModel.findById(id).select('+auth0Subject').exec();
     if (!user) throw new NotFoundException('User not found');
     return this.buildSafeUser(user);
   }
 
   async update(id: string, updateUserData: UpdateUserDto): Promise<SafeUser> {
-    if (!this.hasObjectIdShape(id))
-      throw new NotFoundException('User not found');
+    if (!this.hasObjectIdShape(id)) throw new NotFoundException('User not found');
     const currentUser = await this.userModel.findById(id).exec();
     if (!currentUser) throw new NotFoundException('User not found');
 
     const requestedEmail = updateUserData.email?.trim().toLowerCase();
     if (requestedEmail && requestedEmail !== currentUser.email.toLowerCase()) {
-      throw new BadRequestException(
-        'Email changes require a separate verification flow',
-      );
+      throw new BadRequestException('Email changes require a separate verification flow');
     }
 
     const requestedName = updateUserData.full_name ?? updateUserData.name;
@@ -163,18 +138,13 @@ export class UsersService {
       changes.name = fullName;
       changes.full_name = fullName;
     }
-    if (updateUserData.phone !== undefined)
-      changes.phone = updateUserData.phone.trim();
+    if (updateUserData.phone !== undefined) changes.phone = updateUserData.phone.trim();
     if (updateUserData.address !== undefined) {
       changes.address = this.normalizeAddress(updateUserData.address);
     }
 
     const updatedUser = await this.userModel
-      .findByIdAndUpdate(
-        id,
-        { $set: changes },
-        { new: true, runValidators: true },
-      )
+      .findByIdAndUpdate(id, { $set: changes }, { new: true, runValidators: true })
       .select('+auth0Subject')
       .exec();
     if (!updatedUser) throw new NotFoundException('User not found');
@@ -182,59 +152,35 @@ export class UsersService {
   }
 
   async remove(id: string): Promise<SafeUser> {
-    if (!this.hasObjectIdShape(id))
-      throw new NotFoundException('User not found');
-    const deletedUser = await this.userModel
-      .findByIdAndDelete(id)
-      .select('+auth0Subject')
-      .exec();
+    if (!this.hasObjectIdShape(id)) throw new NotFoundException('User not found');
+    const deletedUser = await this.userModel.findByIdAndDelete(id).select('+auth0Subject').exec();
     if (!deletedUser) throw new NotFoundException('User not found');
     return this.buildSafeUser(deletedUser);
   }
 
   async assertCanManage(requesterId: string, targetId: string): Promise<void> {
-    if (!this.hasObjectIdShape(targetId))
-      throw new NotFoundException('User not found');
+    if (!this.hasObjectIdShape(targetId)) throw new NotFoundException('User not found');
     if (requesterId === targetId) return;
     await this.assertAdmin(requesterId);
   }
 
   async assertAdmin(userId: string): Promise<void> {
     if (!this.hasObjectIdShape(userId)) throw new UnauthorizedException();
-    const user = await this.userModel
-      .findById(userId)
-      .select('role isActive')
-      .exec();
+    const user = await this.userModel.findById(userId).select('role isActive').exec();
     if (!user || user.isActive === false) throw new UnauthorizedException();
-    if (user.role !== 'admin')
-      throw new ForbiddenException('Administrator access required');
+    if (user.role !== 'admin') throw new ForbiddenException('Administrator access required');
   }
 
-  async acceptsAccessToken(
-    userId: string,
-    tokenVersion: number,
-  ): Promise<boolean> {
+  async acceptsAccessToken(userId: string, tokenVersion: number): Promise<boolean> {
     if (!this.hasObjectIdShape(userId)) return false;
-    const user = await this.userModel
-      .findById(userId)
-      .select('isActive tokenVersion')
-      .exec();
-    return Boolean(
-      user &&
-        user.isActive !== false &&
-        (user.tokenVersion ?? 0) === tokenVersion,
-    );
+    const user = await this.userModel.findById(userId).select('isActive tokenVersion').exec();
+    return Boolean(user && user.isActive !== false && (user.tokenVersion ?? 0) === tokenVersion);
   }
 
   async disable(id: string): Promise<void> {
-    if (!this.hasObjectIdShape(id))
-      throw new NotFoundException('User not found');
+    if (!this.hasObjectIdShape(id)) throw new NotFoundException('User not found');
     const user = await this.userModel
-      .findByIdAndUpdate(
-        id,
-        { $set: { isActive: false }, $inc: { tokenVersion: 1 } },
-        { new: true },
-      )
+      .findByIdAndUpdate(id, { $set: { isActive: false }, $inc: { tokenVersion: 1 } }, { new: true })
       .select('_id')
       .exec();
     if (!user) throw new NotFoundException('User not found');

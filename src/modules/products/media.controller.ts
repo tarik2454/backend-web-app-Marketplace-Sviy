@@ -10,10 +10,7 @@ export class ProductMediaController {
   constructor(private readonly productImagesService: ProductImagesService) {}
 
   @Get(':fileName')
-  async serve(
-    @Param('fileName') fileName: string,
-    @Res() response: Response,
-  ): Promise<void> {
+  async serve(@Param('fileName') fileName: string, @Res() response: Response): Promise<void> {
     const demoUrl = getDemoPhotoUrl(fileName);
     if (demoUrl) {
       response.redirect(302, demoUrl);

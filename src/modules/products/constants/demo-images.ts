@@ -3,13 +3,7 @@ import { CATEGORY_SEEDS, CLOUDINARY_PRODUCT_FOLDER } from './catalog.constants';
 export const DEMO_GALLERIES = {
   varenyky: ['potato-varenyky.jpg'],
   jam: ['grape-jam.jpg'],
-  saltse: [
-    'saltse-1.jpg',
-    'saltse-2.jpg',
-    'saltse-3.jpg',
-    'saltse-4.jpg',
-    'saltse-5.jpg',
-  ],
+  saltse: ['saltse-1.jpg', 'saltse-2.jpg', 'saltse-3.jpg', 'saltse-4.jpg', 'saltse-5.jpg'],
 } as const;
 
 const legacyCoversPerCategory: Readonly<Record<number, number>> = {
@@ -68,17 +62,11 @@ const legacyCoversPerCategory: Readonly<Record<number, number>> = {
 const legacyCoversByCategory = new Map(
   Object.entries(legacyCoversPerCategory).map(([id, count]) => [
     Number(id),
-    Array.from(
-      { length: count },
-      (_, index) => `catalog-demo-${id}-${index + 1}.jpg`,
-    ),
+    Array.from({ length: count }, (_, index) => `catalog-demo-${id}-${index + 1}.jpg`),
   ]),
 );
 
-export function getLegacyDemoCover(
-  category: number,
-  productIndex: number,
-): string | undefined {
+export function getLegacyDemoCover(category: number, productIndex: number): string | undefined {
   const covers = legacyCoversByCategory.get(category);
   if (covers) return covers[productIndex % covers.length];
 }
@@ -89,15 +77,10 @@ export function getDemoCover(category: number, productIndex: number): string {
 
 const DEMO_PRODUCTS_PER_CATEGORY = 6;
 const productCovers = CATEGORY_SEEDS.flatMap(({ id }) =>
-  Array.from({ length: DEMO_PRODUCTS_PER_CATEGORY }, (_, index) =>
-    getDemoCover(id, index),
-  ),
+  Array.from({ length: DEMO_PRODUCTS_PER_CATEGORY }, (_, index) => getDemoCover(id, index)),
 );
 
-const DEMO_IMAGE_NAMES: ReadonlySet<string> = new Set([
-  ...Object.values(DEMO_GALLERIES).flat(),
-  ...productCovers,
-]);
+const DEMO_IMAGE_NAMES: ReadonlySet<string> = new Set([...Object.values(DEMO_GALLERIES).flat(), ...productCovers]);
 
 export function getDemoPhotoUrl(fileName: string): string | undefined {
   if (DEMO_IMAGE_NAMES.has(fileName)) {

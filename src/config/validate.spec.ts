@@ -15,9 +15,7 @@ const LOCAL_AUTH0_ENV = {
 
 describe('validateEnvironment Auth0 settings', () => {
   it('allows the feature to remain unconfigured', () => {
-    expect(validateEnvironment(BASE_ENV)).not.toHaveProperty(
-      'AUTH0_CLIENT_SECRET',
-    );
+    expect(validateEnvironment(BASE_ENV)).not.toHaveProperty('AUTH0_CLIENT_SECRET');
   });
 
   it('accepts a complete Auth0 setup with the local BFF callback', () => {
@@ -26,9 +24,7 @@ describe('validateEnvironment Auth0 settings', () => {
       ...LOCAL_AUTH0_ENV,
     });
 
-    expect(result.AUTH0_CALLBACK_URL).toBe(
-      'http://localhost:3000/api/auth/google/callback',
-    );
+    expect(result.AUTH0_CALLBACK_URL).toBe('http://localhost:3000/api/auth/google/callback');
   });
 
   it('requires all Auth0 values to be configured together', () => {
