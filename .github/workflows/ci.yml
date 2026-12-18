@@ -38,6 +38,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        env:
+          HUSKY: '0'
       - run: npm run lint:check
       - run: npm run build
       - run: npm test -- --runInBand
