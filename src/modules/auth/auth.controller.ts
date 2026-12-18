@@ -6,6 +6,7 @@ import {
   Post,
   Request as NestRequest,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { CreateUserDto } from '../users/dto/create-user.dto';
 import { AuthService } from './auth.service';
@@ -35,11 +36,13 @@ export class AuthController {
     return this.authService.refreshToken(dto.refresh ?? dto.refreshToken ?? '');
   }
 
+  @ApiBearerAuth()
   @Get('me')
   getCurrentUser(@NestRequest() request: Request) {
     return this.authService.getCurrentUser(requireRequestUserId(request));
   }
 
+  @ApiBearerAuth()
   @Post('logout')
   logout(@NestRequest() request: Request) {
     return this.authService.logout(requireRequestUserId(request));

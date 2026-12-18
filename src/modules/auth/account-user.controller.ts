@@ -8,6 +8,7 @@ import {
   Put,
   Request as NestRequest,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { CreateUserDto } from '../users/dto/create-user.dto';
 import { UpdateUserDto } from '../users/dto/update-user.dto';
@@ -37,6 +38,7 @@ export class AccountUserController {
     return this.googleAuthService.startLogin();
   }
 
+  @ApiBearerAuth()
   @Post('google/link/start')
   startGoogleLink(
     @NestRequest() request: Request,
@@ -90,11 +92,13 @@ export class AccountUserController {
     return this.authService.confirmPasswordReset(dto);
   }
 
+  @ApiBearerAuth()
   @Get('retrieve_me')
   getCurrentUser(@NestRequest() request: Request) {
     return this.authService.getCurrentUser(requireRequestUserId(request));
   }
 
+  @ApiBearerAuth()
   @Patch('update_me')
   updateCurrentUser(
     @NestRequest() request: Request,
@@ -106,6 +110,7 @@ export class AccountUserController {
     );
   }
 
+  @ApiBearerAuth()
   @Put('set_password_me')
   changePassword(@NestRequest() request: Request, @Body() dto: SetPasswordDto) {
     return this.authService.changePassword(
@@ -115,6 +120,7 @@ export class AccountUserController {
     );
   }
 
+  @ApiBearerAuth()
   @Post('disable_me')
   disableCurrentUser(@NestRequest() request: Request) {
     return this.authService.disableCurrentUser(requireRequestUserId(request));
